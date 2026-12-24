@@ -117,6 +117,18 @@ struct BackupTests {
 
     // MARK: - Deleting old records
 
+    @Test func anArchiveOfOldRecordsHoldsOnlyThose() throws {
+        let context = source.mainContext
+        let old = insertBlock(from: day(2026, 1, 10, 9), to: day(2026, 1, 10, 10), in: context)
+        insertBlock(from: day(2026, 3, 10, 9), to: day(2026, 3, 10, 10), in: context)
+
+        let url = try DataArchiveManager(modelContext: context).createArchive(olderThan: day(2026, 2, 1))
+        defer { try? FileManager.default.removeItem(at: url) }
+        _ = try DataArchiveManager(modelContext: target.mainContext).restoreFromArchive(url: url)
+
+        #expect(try target.mainContext.fetch(FetchDescriptor<TimeBlock>()).map(\.id) == [old.id])
+    }
+
     @Test func pruneRemovesOldEntriesWithTheirNotesAndKeepsNewerOnes() throws {
         let context = source.mainContext
         let old = insertBlock(from: day(2026, 1, 10, 9), to: day(2026, 1, 10, 10), in: context)
@@ -140,9 +152,7 @@ struct BackupTests {
         _ = try DataArchiveManager(modelContext: context).deleteRecords(olderThan: day(2026, 2, 1))
 
         let remaining = try context.fetchCount(FetchDescriptor<TimeBlock>())
-        withKnownIssue("A timer that is still running is deleted with the old records") {
-            #expect(remaining == 1)
-        }
+        #expect(remaining == 1)
     }
 
     // MARK: - CSV

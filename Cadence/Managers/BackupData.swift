@@ -290,9 +290,10 @@ class DataArchiveManager {
     // MARK: - Prune
 
     func deleteRecords(olderThan date: Date) throws -> Int {
-        // Fetch block IDs being pruned so we can also prune their remarks
+        // Fetch block IDs being pruned so we can also prune their remarks.
+        // A timer that is still running is never pruned.
         let descriptor = FetchDescriptor<TimeBlock>(
-            predicate: #Predicate<TimeBlock> { $0.startTime < date }
+            predicate: #Predicate<TimeBlock> { $0.startTime < date && $0.endTime != nil }
         )
         let blocksToDelete = try modelContext.fetch(descriptor)
         let blockIDs = Set(blocksToDelete.map { $0.id })
@@ -314,7 +315,7 @@ class DataArchiveManager {
         try modelContext.delete(model: DayNote.self, where: #Predicate<DayNote> { $0.date < date })
 
         // Delete time blocks
-        try modelContext.delete(model: TimeBlock.self, where: #Predicate<TimeBlock> { $0.startTime < date })
+        for block in blocksToDelete { modelContext.delete(block) }
 
         try modelContext.save()
         return count
