@@ -62,9 +62,7 @@ struct BackupTests {
         try roundTrip()
 
         let restored = try #require(try target.mainContext.fetch(FetchDescriptor<TimeBlock>()).first)
-        withKnownIssue("Pauses are missing from the backup file, so restored entries are too long") {
-            #expect(restored.duration == 90 * 60)
-        }
+        #expect(restored.duration == 90 * 60)
     }
 
     @Test func goalsComeBack() throws {
@@ -74,9 +72,7 @@ struct BackupTests {
         try roundTrip()
 
         let restored = try #require(try target.mainContext.fetch(FetchDescriptor<TimeBlock>()).first)
-        withKnownIssue("Goals are missing from the backup file") {
-            #expect(restored.targetDuration == 1800)
-        }
+        #expect(restored.targetDuration == 1800)
     }
 
     @Test func schedulesComeBack() throws {
@@ -85,9 +81,38 @@ struct BackupTests {
                                                 daysOfWeek: [2, 3]))
         try roundTrip()
         let restored = try target.mainContext.fetch(FetchDescriptor<TimeBlockRule>())
-        withKnownIssue("Schedules are missing from the backup file") {
-            #expect(restored.map(\.name) == ["Work Hours"])
-        }
+        #expect(restored.map(\.name) == ["Work Hours"])
+        #expect(restored.first?.daysOfWeek == [2, 3])
+    }
+
+    @Test func aPausedTimerComesBackPaused() throws {
+        let block = TimeBlock(activityID: UUID(), activityName: "Live", activityColor: "#000000",
+                              activitySetID: nil, startTime: Date().addingTimeInterval(-3600))
+        block.beginPause(at: Date().addingTimeInterval(-600))
+        source.mainContext.insert(block)
+
+        try roundTrip()
+
+        let restored = try #require(try target.mainContext.fetch(FetchDescriptor<TimeBlock>()).first)
+        #expect(restored.isPaused)
+        #expect(restored.pauseStartTime != nil)
+    }
+
+    @Test func backupsMadeBeforePausesWereIncludedStillRestore() throws {
+        insertBlock(from: day(2026, 3, 10, 9), to: day(2026, 3, 10, 11), in: source.mainContext)
+        let url = try DataArchiveManager(modelContext: source.mainContext).createArchive()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        // Strip the keys a 4.0 file doesn't have.
+        var json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        json["schedules"] = nil
+        var blocks = try #require(json["timeBlocks"] as? [[String: Any]])
+        for i in blocks.indices { blocks[i]["pauseSpans"] = nil; blocks[i]["targetDuration"] = nil }
+        json["timeBlocks"] = blocks
+        try JSONSerialization.data(withJSONObject: json).write(to: url)
+
+        let restored = try DataArchiveManager(modelContext: target.mainContext).restoreFromArchive(url: url)
+        #expect(restored == 1)
     }
 
     // MARK: - Deleting old records

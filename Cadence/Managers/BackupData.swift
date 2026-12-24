@@ -10,10 +10,13 @@ struct BackupData: Codable {
     let timeBlocks: [TimeBlockDTO]
     let remarks: [RemarkDTO]
     let dayNotes: [DayNoteDTO]
+    let schedules: [ScheduleDTO]?     // nil in backups older than 4.1
 }
 
 struct BackupMetadata: Codable {
-    var version: String = "4.0"   // Bumped: Activity.setID → setIDs (many-to-many sets)
+    // 4.0: Activity.setID → setIDs (many-to-many sets)
+    // 4.1: pauses, goals and schedules
+    var version: String = "4.1"
     let exportDate: Date
     let recordCount: Int
     let appVersion: String
@@ -48,6 +51,9 @@ struct TimeBlockDTO: Codable {
     let pauseCount: Int
     let totalPauseDuration: TimeInterval
     let stopState: String
+    // nil in backups older than 4.1
+    let pauseSpans: [PauseSpan]?
+    let targetDuration: TimeInterval?
 }
 
 struct RemarkDTO: Codable {
@@ -65,6 +71,16 @@ struct DayNoteDTO: Codable {
     let reflection:          String
     let intentionUpdatedAt:  Date?   // nil for older backups — decodes safely
     let reflectionUpdatedAt: Date?   // nil for older backups — decodes safely
+}
+
+struct ScheduleDTO: Codable {
+    let id:          UUID
+    let name:        String
+    let startTime:   Date
+    let endTime:     Date
+    let linkedSetID: UUID?
+    let isEnabled:   Bool
+    let daysOfWeek:  [Int]
 }
 
 // MARK: - Manager Class
@@ -87,6 +103,7 @@ class DataArchiveManager {
         let sets       = try modelContext.fetch(FetchDescriptor<ActivitySet>())
         let allRemarks = try modelContext.fetch(FetchDescriptor<Remark>())
         let allNotes   = try modelContext.fetch(FetchDescriptor<DayNote>())
+        let rules      = try modelContext.fetch(FetchDescriptor<TimeBlockRule>())
 
         let blockIDs = Set(blocks.map { $0.id })
 
@@ -103,7 +120,9 @@ class DataArchiveManager {
                 switchCount:         block.switchCount,
                 pauseCount:          block.pauseCount,
                 totalPauseDuration:  block.totalPauseDuration,
-                stopState:           block.stopState
+                stopState:           block.stopState,
+                pauseSpans:          block.pauseSpans,
+                targetDuration:      block.targetDuration
             )
         }
 
@@ -146,6 +165,11 @@ class DataArchiveManager {
         }
         let setDTOs = sets.map { ActivitySetDTO(id: $0.id, name: $0.name, isActive: $0.isActive, entryModeRaw: nil) }
 
+        let scheduleDTOs = rules.map {
+            ScheduleDTO(id: $0.id, name: $0.name, startTime: $0.startTime, endTime: $0.endTime,
+                        linkedSetID: $0.linkedSetID, isEnabled: $0.isEnabled, daysOfWeek: $0.daysOfWeek)
+        }
+
         let metadata = BackupMetadata(
             exportDate:  Date(),
             recordCount: blockDTOs.count,
@@ -154,7 +178,8 @@ class DataArchiveManager {
 
         let backup = BackupData(
             metadata: metadata, activities: activityDTOs, activitySets: setDTOs,
-            timeBlocks: blockDTOs, remarks: remarkDTOs, dayNotes: noteDTOs
+            timeBlocks: blockDTOs, remarks: remarkDTOs, dayNotes: noteDTOs,
+            schedules: scheduleDTOs
         )
 
         let encoder = JSONEncoder()
@@ -220,6 +245,12 @@ class DataArchiveManager {
             block.pauseCount         = dto.pauseCount
             block.totalPauseDuration = dto.totalPauseDuration
             block.stopState          = dto.stopState
+            block.pauseSpans         = dto.pauseSpans ?? []
+            block.targetDuration     = dto.targetDuration
+            if dto.endTime == nil, let open = block.pauseSpans.last, open.end == nil {
+                block.isPaused       = true
+                block.pauseStartTime = open.start
+            }
             modelContext.insert(block)
             restoredCount += 1
         }
@@ -240,6 +271,16 @@ class DataArchiveManager {
             note.intentionUpdatedAt  = dto.intentionUpdatedAt
             note.reflectionUpdatedAt = dto.reflectionUpdatedAt
             modelContext.insert(note)
+        }
+
+        // Restore schedules
+        let existingRuleIDs = try Set(modelContext.fetch(FetchDescriptor<TimeBlockRule>()).map { $0.id })
+        for dto in backup.schedules ?? [] where !existingRuleIDs.contains(dto.id) {
+            let rule = TimeBlockRule(name: dto.name, startTime: dto.startTime, endTime: dto.endTime,
+                                     linkedSetID: dto.linkedSetID, daysOfWeek: dto.daysOfWeek)
+            rule.id        = dto.id
+            rule.isEnabled = dto.isEnabled
+            modelContext.insert(rule)
         }
 
         try modelContext.save()
