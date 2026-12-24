@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 struct ShareableFile: Identifiable {
     let id  = UUID()
     let url: URL
+    /// Runs once the share sheet has closed, if the file was saved or sent.
+    var onSaved: (() -> Void)? = nil
 }
 
 struct DataManagementView: View {
@@ -15,6 +17,7 @@ struct DataManagementView: View {
     @Query(sort: \Remark.timestamp,    order: .forward)  private var allRemarks: [Remark]
 
     @State private var shareableFile:          ShareableFile?
+    @State private var afterSharing:           (() -> Void)?
     @State private var exportOptions           = CSVExporter.ExportOptions()
     @State private var exportRemarksAsCSV      = false   // separate remarks table
 
@@ -106,7 +109,7 @@ struct DataManagementView: View {
                     Label("Free Up Space", systemImage: "trash")
                         .font(.headline)
                         .foregroundStyle(.red)
-                    Text("Archive old records to a file and delete them from the app to improve performance. Their notes, intentions and reflections are also removed.")
+                    Text("Save old records to a file, then remove them from the app. Their notes, intentions and reflections are also removed. Nothing is removed unless you save or send the file.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -126,18 +129,30 @@ struct DataManagementView: View {
             }
         }
         .navigationTitle("Data Management")
-        .sheet(item: $shareableFile) { file in
-            FileShareSheet(activityItems: [file.url])
-                .presentationDetents([.medium, .large])
+        .sheet(item: $shareableFile, onDismiss: {
+            afterSharing?()
+            afterSharing = nil
+        }) { file in
+            FileShareSheet(activityItems: [file.url]) { saved in
+                guard saved else { return }
+                // The system may report this before or after the sheet closes.
+                if shareableFile == nil {
+                    file.onSaved?()
+                } else {
+                    afterSharing = file.onSaved
+                    shareableFile = nil
+                }
+            }
+            .presentationDetents([.medium, .large])
         }
         .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.json]) { result in
             handleImport(result: result)
         }
-        .alert("Archive Created", isPresented: $showingPruneConfirmation) {
+        .alert("Delete Archived Records?", isPresented: $showingPruneConfirmation) {
             Button("Delete from App", role: .destructive) { finalizePrune() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The archive file has been generated. Do you want to DELETE these records from the app now? This cannot be undone (unless you restore the backup).")
+            Text("Your archive has been shared. Records from before \(pruneDate.formatted(date: .abbreviated, time: .omitted)) will be removed from Cadence, with their notes, intentions and reflections. Only the archive file can bring them back.")
         }
         .alert("Restore Complete", isPresented: $showingRestoreSuccess) {
             Button("OK") {}
@@ -192,10 +207,8 @@ struct DataManagementView: View {
         pruneDate = selectedArchivePeriod.date
         do {
             let url = try manager.createArchive(olderThan: pruneDate)
-            shareableFile = ShareableFile(url: url)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                showingPruneConfirmation = true
-            }
+            // Deleting is offered only once the archive has left the app.
+            shareableFile = ShareableFile(url: url) { showingPruneConfirmation = true }
         } catch {
             print("Prune Error: \(error)")
         }
@@ -231,9 +244,12 @@ struct DataManagementView: View {
 
 struct FileShareSheet: UIViewControllerRepresentable {
     let activityItems: [Any]
+    /// Called when the person finishes: true if they saved or sent the files.
+    var onFinish: (Bool) -> Void = { _ in }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, completed, _, _ in onFinish(completed) }
         if let popover = controller.popoverPresentationController {
             popover.sourceView             = UIView()
             popover.permittedArrowDirections = []
