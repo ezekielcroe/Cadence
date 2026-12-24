@@ -1,6 +1,10 @@
-// ============================================================
-// FILE: Cadence/Views/Journal/RecordEditSheet.swift
-// ============================================================
+//
+//  RecordEditSheet.swift
+//  Cadence
+//
+//  Editing a finished entry: activity, times, notes and split.
+//  Also holds the note row and the activity picker.
+//
 
 import SwiftUI
 import SwiftData
@@ -389,7 +393,7 @@ struct QuickEditSheet: View {
 struct RemarkRow: View {
     let remark: Remark
     let onDelete: () -> Void
-    /// Tap to edit. Optional so older call sites keep compiling.
+    /// Tap to edit.
     var onEdit: (() -> Void)? = nil
 
     var body: some View {

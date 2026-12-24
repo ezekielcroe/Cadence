@@ -1,35 +1,24 @@
 //
-//  ComputedGap.swift
-//  Cadence
-//
-//  Created by Yeo Zhi Zheng on 7/7/26.
-//
-
-
-//
 //  DayLedger.swift
 //  Cadence
 //
-//  REPLACES Models/Computes/ComputedGap.swift — delete that file.
-//
 //  Single source of truth for "what does a day look like".
-//  Every consumer of blocks + gaps (RecordsView, TimelineListView,
-//  HistoryManager, ReportGenerator, ConflictDetector, TimesheetBuilder,
-//  getTodaysStats) reads from here. No other file computes gaps.
+//  Every consumer of blocks + gaps reads from here. No other file
+//  computes gaps.
 //
 //  Rules encoded once:
 //  - A block belongs to every day it OVERLAPS, clipped to that day.
 //    No overnight special cases anywhere else.
 //  - Gaps are the complement of the union of block intervals, restricted
 //    to the tracking window segments of the day, and never extend past `now`.
-//  - Overlapping blocks cannot inflate a day past 24h: durations come from
-//    the union where totals matter, per-clip where per-block rows matter.
+//  - Tracked time is the sum of the clips, so two entries over the same
+//    hour are both added in full.
 //
 
 import Foundation
 import SwiftData
 
-// MARK: - ComputedGap (public type preserved — views depend on it)
+// MARK: - ComputedGap
 
 struct ComputedGap: Identifiable, Equatable {
     var id: String { "\(start.timeIntervalSince1970)-\(end.timeIntervalSince1970)" }
@@ -300,12 +289,10 @@ enum LedgerBuilder {
     }
 }
 
-// MARK: - GapCalculator (compatibility facade)
+// MARK: - GapCalculator
 //
-// Same signatures as before so TimelineListView and ReportGenerator keep
-// compiling, but all math now routes through LedgerBuilder. The `rules`
-// parameter is dead and ignored. Callers should pass OVERLAP-filtered
-// blocks, not start-filtered (see INTEGRATION.md for the two one-line fixes).
+// Blank time over a range of days. Pass every block that overlaps the
+// range, not only those that start in it.
 
 enum GapCalculator {
 

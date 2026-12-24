@@ -80,7 +80,7 @@ struct ReportsView: View {
 
     @ViewBuilder
     private func reportContent(_ report: ReportGenerator.Report) -> some View {
-        // Summary cards — FIX: use totalDuration directly, clamp unaccounted
+        // Summary cards
         HStack(spacing: 12) {
             SummaryCard(
                 title: "Tracked",
@@ -119,7 +119,7 @@ struct ReportsView: View {
                 .padding(.horizontal)
         }
 
-        // Activity Breakdown — REDESIGNED: rich rows with progress bars
+        // Activity breakdown
         if !report.activityBreakdown.isEmpty {
             ActivityBreakdownCard(report: report)
                 .padding(.horizontal)
@@ -131,7 +131,7 @@ struct ReportsView: View {
                 .padding(.horizontal)
         }
 
-        // Remarks Explorer — REDESIGNED: filterable by activity + tag
+        // Remarks, filterable by activity and tag
         let periodRemarks = remarksForPeriod(report.period)
         if !periodRemarks.isEmpty {
             RemarksExplorerCard(
@@ -186,7 +186,7 @@ struct ReportsView: View {
     }
 }
 
-// MARK: - Activity Breakdown Card (REDESIGNED)
+// MARK: - Activity Breakdown Card
 
 struct ActivityBreakdownCard: View {
     let report: ReportGenerator.Report
@@ -280,7 +280,7 @@ struct ActivityBreakdownCard: View {
     }
 }
 
-// MARK: - Remarks Explorer Card (NEW — replaces Highlights)
+// MARK: - Remarks Explorer Card
 
 struct RemarksExplorerCard: View {
     let remarks: [Remark]
@@ -605,7 +605,7 @@ struct TagBreakdownCard: View {
     }
 }
 
-// MARK: - Comparison Card (preserved)
+// MARK: - Comparison Card
 
 struct ComparisonCard: View {
     let comparison: ReportGenerator.Report.ComparisonData
@@ -684,7 +684,7 @@ struct ActivityChangeRow: View {
     }
 }
 
-// MARK: - Summary Card (preserved)
+// MARK: - Summary Card
 
 struct SummaryCard: View {
     let title: String
@@ -705,7 +705,7 @@ struct SummaryCard: View {
     }
 }
 
-// MARK: - Share Sheet (preserved)
+// MARK: - Share Sheet
 
 struct ShareSheet: UIViewControllerRepresentable {
     let text: String

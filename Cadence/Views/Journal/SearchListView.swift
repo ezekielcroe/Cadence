@@ -60,7 +60,6 @@ struct SearchListView: View {
             } else {
                 Section(header: Text("\(matches.count) note\(matches.count == 1 ? "" : "s")")) {
                     ForEach(matches) { remark in
-                        // Step 5: a result opens its entry.
                         NavigationLink(value: EntryRoute(blockID: remark.timeBlockID)) {
                         VStack(alignment: .leading, spacing: 6) {
                             

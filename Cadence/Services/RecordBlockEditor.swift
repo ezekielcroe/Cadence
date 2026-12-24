@@ -2,8 +2,7 @@
 //  RecordBlockEditor.swift
 //  Cadence
 //
-//  FULL REPLACEMENT for the existing file.
-//  Changes from the original:
+//  Merging and splitting finished entries.
 //  - mergeBlocks: pause spans from all source blocks carry over to the
 //    merged block, sorted; the legacy totalPauseDuration sum is kept.
 //  - splitBlock: pause spans are partitioned at the split point (a span

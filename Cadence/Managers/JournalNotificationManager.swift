@@ -2,13 +2,8 @@
 //  JournalNotificationManager.swift
 //  Cadence
 //
-//  Created by Zhi Zheng Yeo on 14/2/26.
+//  The two daily reminders: morning intention and evening reflection.
 //
-
-
-// ============================================================
-// FILE: Cadence/Managers/JournalNotifications.swift  (NEW FILE)
-// ============================================================
 
 import Foundation
 import UserNotifications

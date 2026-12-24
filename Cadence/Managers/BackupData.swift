@@ -8,8 +8,8 @@ struct BackupData: Codable {
     let activities: [ActivityDTO]
     let activitySets: [ActivitySetDTO]
     let timeBlocks: [TimeBlockDTO]
-    let remarks: [RemarkDTO]          // NEW
-    let dayNotes: [DayNoteDTO]        // NEW
+    let remarks: [RemarkDTO]
+    let dayNotes: [DayNoteDTO]
 }
 
 struct BackupMetadata: Codable {

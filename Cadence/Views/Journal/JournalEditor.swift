@@ -2,7 +2,7 @@
 //  JournalEditor.swift
 //  Cadence
 //
-//  Step 3 — one full-screen place to write. Used for:
+//  One full-screen place to write. Used for:
 //    • a new note on a block        .newNote(blockID:)
 //    • editing an existing note     .editNote(remarkID:)
 //    • a day's intention            .intention(day:)

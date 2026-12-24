@@ -2,13 +2,8 @@
 //  JournalSettingsView.swift
 //  Cadence
 //
-//  Created by Zhi Zheng Yeo on 14/2/26.
+//  Turning the daily reminders on and choosing their times.
 //
-
-
-// ============================================================
-// FILE: Cadence/Views/Settings/JournalSettingsView.swift  (NEW FILE)
-// ============================================================
 
 import SwiftUI
 import UserNotifications

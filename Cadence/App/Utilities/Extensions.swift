@@ -1,4 +1,9 @@
-// Create: Utilities/Extensions.swift
+//
+//  Extensions.swift
+//  Cadence
+//
+//  Colours from hex strings.
+//
 
 import SwiftUI
 

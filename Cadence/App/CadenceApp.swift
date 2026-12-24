@@ -45,7 +45,7 @@ struct CadenceApp: App {
         
         // MARK: 1. Create Sets
         let workSet     = ActivitySet(name: "Work",     isActive: true)
-        let personalSet = ActivitySet(name: "Personal", isActive: false) // [cite: 13]
+        let personalSet = ActivitySet(name: "Personal", isActive: false)
         
         context.insert(workSet)
         context.insert(personalSet)
@@ -78,7 +78,7 @@ struct CadenceApp: App {
         
         // Add specific work activities
         for (i, a) in workActivitiesData.enumerated() {
-            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2) // [cite: 16]
+            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2)
             context.insert(activity)
             workActivitiesArray.append(activity)
         }
@@ -108,7 +108,7 @@ struct CadenceApp: App {
         
         // Add specific personal activities
         for (i, a) in personalActivitiesData.enumerated() {
-            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2) // [cite: 20]
+            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2)
             context.insert(activity)
             personalActivitiesArray.append(activity)
         }

@@ -1,6 +1,9 @@
-// ============================================================
-// FILE: Cadence/Views/Sets/ActivityLibraryView.swift
-// ============================================================
+//
+//  ActivityLibraryView.swift
+//  Cadence
+//
+//  Every activity, independent of sets: list, add and edit.
+//
 
 import SwiftUI
 import SwiftData
@@ -46,7 +49,6 @@ struct ActivityLibraryView: View {
 }
 
 // MARK: - ActivityLibraryRow
-// Moved here from SetsView.swift — still referenced by ActivitySetDetailView.
 
 struct ActivityLibraryRow: View {
     let activity: Activity
@@ -78,7 +80,6 @@ struct ActivityLibraryRow: View {
 }
 
 // MARK: - AddActivityView
-// Moved here from SetsView.swift.
 // Creates a new Activity in the global library.
 // If `targetSet` is provided, also adds it to that set on save.
 
@@ -194,7 +195,6 @@ struct AddActivityView: View {
 }
 
 // MARK: - ActivityEditView
-// Moved here from SetsView.swift.
 
 struct ActivityEditView: View {
     @Environment(\.modelContext) private var modelContext

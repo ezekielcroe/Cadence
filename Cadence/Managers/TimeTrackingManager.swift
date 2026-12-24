@@ -1,36 +1,21 @@
-// TimeTrackingManager.swift
-// Cadence
 //
-// STEP 2: there is no entry mode any more. A tap labels the time since
-// the last entry; a live timer is started deliberately (long-press menu)
-// and, while one runs, a tap switches it. `isTimerRunning` is the only
-// state, and it is visible on screen.
+//  TimeTrackingManager.swift
+//  Cadence
 //
-// FULL REWRITE. What changed and why:
+//  Logging and live timers.
 //
-// - Retrospective ("Log") is the default mode. The anchor is DERIVED:
-//   end of the last completed block, raised by a discard marker if the
-//   user discarded, raised to the tracking-window floor if a window is
-//   enabled. Nothing about the anchor needs persisting or recovering —
-//   it cannot be forgotten, and no retrospective state lives in
-//   UserDefaults anymore (old keys are cleaned up once on launch).
+//  - There are no modes. A tap labels the time since the last entry; a
+//    live timer is started deliberately (long-press menu) and, while one
+//    runs, a tap switches it. `isTimerRunning` is the only state.
+//  - The start of unlabeled time is derived, never stored: the end of the
+//    last finished entry, raised by a skip or by the tracking window.
+//  - Long unlabeled spans (4h by default) go through `pendingLabel` so
+//    the start can be confirmed first.
+//  - A running timer is a saved entry with no end. It survives the app
+//    being closed and is never stopped in the background.
+//  - The 1s timer checks goals, and schedules every 30s. Screens refresh
+//    themselves.
 //
-// - Long unlabeled spans (default >= 4h) route through `pendingLabel`
-//   so the UI can confirm/adjust the start before committing.
-//
-// - Background auto-stop is GONE. A prospective block's startTime is
-//   persisted; it can run for days with the app killed. A forgotten
-//   timer is handled on return by the user editing the block — the gap
-//   system already exists for exactly this. The 15-minute pause timeout
-//   is gone for the same reason.
-//
-// - Pauses are recorded as PauseSpans via block.beginPause/endPause.
-//
-// - The 1s timer no longer fires objectWillChange (the view's own timer
-//   drives UI refresh); it only checks target completion, and set rules
-//   every 30 ticks.
-//
-// - saveAndInvalidate(block:) invalidates EVERY day the block overlaps.
 
 import Foundation
 import SwiftData
@@ -207,7 +192,7 @@ class TimeTrackingManager: ObservableObject {
         for key in ["retrospectiveAnchorTime", "retrospectivePauseDuration",
                     "retrospectiveIsPaused", "retrospectivePauseStart",
                     "backgroundEnteredTime", "maxBackgroundDuration",
-                    "savedEntryMode"] {   // Step 2: Start/Log switch removed
+                    "savedEntryMode"] {
             d.removeObject(forKey: key)
         }
         UNUserNotificationCenter.current().removePendingNotificationRequests(

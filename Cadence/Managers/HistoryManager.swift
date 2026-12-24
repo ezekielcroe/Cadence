@@ -2,9 +2,8 @@
 //  HistoryManager.swift
 //  Cadence
 //
-//  REWRITTEN: summaries are generated from DayLedger, so they can no
-//  longer disagree with any screen. invalidate(block:) covers every day
-//  a block overlaps.
+//  Keeps a DailySummary per day, generated from DayLedger.
+//  invalidate(block:) covers every day a block overlaps.
 //
 
 import Foundation

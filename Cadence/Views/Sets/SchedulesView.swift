@@ -1,9 +1,10 @@
-// ============================================================
-// FILE: Cadence/Views/Sets/SchedulesView.swift  (NEW FILE)
-// Replaces the "Time Blocks" section from SetsView.
-// Renames all display-layer "Time Block" strings to "Schedule".
-// The underlying TimeBlockRule model is NOT renamed.
-// ============================================================
+//
+//  SchedulesView.swift
+//  Cadence
+//
+//  Schedules that switch the active activity set by time of day.
+//  The model behind a schedule is TimeBlockRule.
+//
 
 import SwiftUI
 import SwiftData
@@ -56,7 +57,6 @@ struct SchedulesView: View {
 }
 
 // MARK: - ScheduleRuleRow
-// Renamed from TimeBlockRuleRow — logic unchanged.
 
 struct ScheduleRuleRow: View {
     let rule: TimeBlockRule
@@ -98,8 +98,6 @@ struct ScheduleRuleRow: View {
 }
 
 // MARK: - AddScheduleView
-// Renamed from AddTimeBlockView — logic and form unchanged,
-// only display strings updated.
 
 struct AddScheduleView: View {
     @Environment(\.modelContext) private var modelContext
@@ -184,16 +182,6 @@ struct AddScheduleView: View {
 }
 
 // MARK: - ScheduleEditView
-// Renamed from TimeBlockEditView — logic and form unchanged,
-// only display strings updated.
-
-// ============================================================
-// FILE: Cadence/Views/Sets/SchedulesView.swift
-// Refactored to eliminate explicit Tracking Mode selection.
-// ============================================================
-
-import SwiftUI
-import SwiftData
 
 struct ScheduleEditView: View {
     @Environment(\.modelContext) private var modelContext
@@ -223,9 +211,7 @@ struct ScheduleEditView: View {
                 Text("Time Range")
             }
 
-            // MARK: - Refactored Context Association
-            // The logic controlling tracking mode state has been removed entirely.
-            // This now solely dictates which context the app switches to.
+            // MARK: - Set to switch to
             Section {
                 Picker("Activity Set", selection: $rule.linkedSetID) {
                     Text("None").tag(UUID?.none)

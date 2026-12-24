@@ -2,8 +2,7 @@
 //  JournalView.swift
 //  Cadence
 //
-//  Step 5 — one place for every past day, replacing the Records and
-//  Remarks tabs.
+//  One place for every past day.
 //
 //    Diary   each day as a page: intention, entries with notes in full,
 //            quiet blank time, reflection. Days newest first; each day

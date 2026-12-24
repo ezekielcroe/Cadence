@@ -1,7 +1,9 @@
-// ============================================================
-// FILE: Cadence/Views/Sets/SetsView.swift
-// FULL REPLACEMENT — now a simple hub with three destinations.
-// ============================================================
+//
+//  SetsView.swift
+//  Cadence
+//
+//  A hub with three destinations: activity sets, the library and schedules.
+//
 
 import SwiftUI
 import SwiftData

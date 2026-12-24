@@ -48,7 +48,6 @@ class ReportGenerator {
         let comparisonToPrevious: ComparisonData?
         let topActivities: [ActivityBreakdown]
 
-        // NEW: Semantic/qualitative layers
         let fragmentation: FragmentationData
         let tagBreakdown: [TagStat]
         let highlights: [RemarkHighlight]

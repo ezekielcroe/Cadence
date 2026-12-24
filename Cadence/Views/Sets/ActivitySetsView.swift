@@ -1,6 +1,9 @@
-// ============================================================
-// FILE: Cadence/Views/Sets/ActivitySetsView.swift
-// ============================================================
+//
+//  ActivitySetsView.swift
+//  Cadence
+//
+//  Activity sets: list, detail, and adding activities to a set.
+//
 
 import SwiftUI
 import SwiftData
@@ -257,8 +260,6 @@ struct AddActivitySetView: View {
     }
 
     private func addSet() {
-        // Note: Make sure your ActivitySet initializer in Models.swift
-        // no longer requires the `entryMode` parameter.
         modelContext.insert(ActivitySet(name: name))
         try? modelContext.save()
         dismiss()

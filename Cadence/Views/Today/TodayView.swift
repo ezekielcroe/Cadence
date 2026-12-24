@@ -2,7 +2,7 @@
 //  TodayView.swift
 //  Cadence
 //
-//  Step 4 — the home tab. Today reads top to bottom like a diary page:
+//  The home tab. Today reads top to bottom like a diary page:
 //
 //    Today                         (large title)
 //    Monday 2 November             6h 20m logged · mostly Meetings · 3 notes

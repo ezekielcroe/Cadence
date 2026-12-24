@@ -2,12 +2,7 @@
 //  ConflictDetector.swift
 //  Cadence
 //
-//  Changes in this revision:
-//  - findGaps/unresolvedGapCount are thin calls into LedgerBuilder.
-//    The private overnight-coverage logic is gone; the ledger owns it.
-//  - findOverlappingBlocks queries by interval overlap against the
-//    proposed range directly. The old 48-hour start-based window missed
-//    any long block that started before the window and extended into it.
+//  Checks an entry's times before it is saved.
 //
 
 import Foundation

@@ -2,7 +2,7 @@
 //  LogReceiptViews.swift
 //  Cadence
 //
-//  Step 1 — what you see right after a tap:
+//  What you see right after a tap:
 //    • LogReceiptBanner: bottom card for 10s — Undo · Change · Add note
 //    • LastLoggedRow:    afterwards, inside the unlabeled-time card —
 //                        "Last: Meetings · 47m" with Add note / Change

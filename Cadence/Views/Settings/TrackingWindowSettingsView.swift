@@ -2,16 +2,7 @@
 //  TrackingWindowSettingsView.swift
 //  Cadence
 //
-//  Created by Yeo Zhi Zheng on 7/7/26.
-//
-
-
-//
-//  TrackingWindowSettingsView.swift
-//  Cadence
-//
-//  Configures the accountable-hours window. Add a NavigationLink to this
-//  from SettingsView (see INTEGRATION.md).
+//  Configures the accountable-hours window.
 //
 
 import SwiftUI

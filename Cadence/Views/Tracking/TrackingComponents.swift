@@ -1,12 +1,10 @@
 //
-//  TrackingView.swift
+//  TrackingComponents.swift
 //  Cadence
 //
-//  STEP 4: the Timer tab became the Today tab (Views/Today/TodayView.swift).
-//  This file now holds the tracking components Today is built from:
+//  The components Today is built from:
 //  the "since…" counter card, the live timer card, the long-span confirm
 //  sheet, intention banner, activity buttons and the set picker.
-//  (Feel free to rename it TrackingComponents.swift in Xcode.)
 //
 
 import SwiftUI
@@ -162,7 +160,7 @@ struct LabelConfirmSheet: View {
     }
 }
 
-// MARK: - Intention Banner (unchanged)
+// MARK: - Intention Banner
 
 struct IntentionBanner: View {
     let onTap: () -> Void
@@ -200,7 +198,7 @@ struct IntentionBanner: View {
 
 // Intention, reflection and note writing: Views/Journal/JournalEditor.swift
 
-// MARK: - Current Activity Card (unchanged)
+// MARK: - Current Activity Card
 
 struct CurrentActivityCard: View {
     let block: TimeBlock?
@@ -363,7 +361,7 @@ struct CurrentActivityCard: View {
     }
 }
 
-// MARK: - Activity Button (unchanged)
+// MARK: - Activity Button
 
 struct ActivityButton: View {
     let activity: Activity
@@ -404,7 +402,7 @@ struct ActivityButton: View {
     }
 }
 
-// MARK: - Activity Set Picker (unchanged)
+// MARK: - Activity Set Picker
 
 struct ActivitySetPicker: View {
     let sets: [ActivitySet]

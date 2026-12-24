@@ -1,6 +1,9 @@
-// ============================================================
-// FILE: Cadence/Views/Journal/AddBlockSheet.swift
-// ============================================================
+//
+//  AddBlockSheet.swift
+//  Cadence
+//
+//  Adding an entry by hand, or filling a blank stretch.
+//
 
 import SwiftUI
 import SwiftData
@@ -17,13 +20,13 @@ struct AddBlockSheet: View {
     @Query private var activitySets: [ActivitySet]
 
     @State private var selectedActivity: Activity?
-    @State private var selectedSet:      ActivitySet?   // NEW: two-step selection
+    @State private var selectedSet:      ActivitySet?
     @State private var startTime:        Date
     @State private var endTime:          Date
     @State private var remarkText        = ""
     @State private var validationResult: ValidationResult?
 
-    // FIX: Accept an optional prefilled gap to populate times immediately
+    /// `prefilledGap` sets the times when filling a blank stretch.
     init(date: Date, prefilledGap: ComputedGap? = nil, conflictDetector: ConflictDetector, onSave: @escaping () -> Void) {
         self.date             = date
         self.conflictDetector = conflictDetector
