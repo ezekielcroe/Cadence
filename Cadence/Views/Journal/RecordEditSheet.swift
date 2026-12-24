@@ -436,8 +436,6 @@ struct ActivityPickerSheet: View {
     let activities: [Activity]
     let activitySets: [ActivitySet]
     @Binding var selectedActivityID: UUID?
-    /// Offer "None". Off when relabeling an entry, which must have an activity.
-    var allowsNone: Bool = true
 
     @State private var searchText = ""
 
@@ -465,26 +463,6 @@ struct ActivityPickerSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if allowsNone {
-                Section {
-                    Button {
-                        selectedActivityID = nil
-                        dismiss()
-                    } label: {
-                        HStack {
-                            Image(systemName: "circle.slash")
-                                .foregroundStyle(.secondary)
-                                .frame(width: 24)
-                            Text("None").foregroundStyle(.primary)
-                            Spacer()
-                            if selectedActivityID == nil {
-                                Image(systemName: "checkmark").foregroundStyle(.blue)
-                            }
-                        }
-                    }
-                }
-                }
-
                 ForEach(filteredGroupedActivities, id: \.set.id) { group in
                     Section {
                         ForEach(group.activities) { activity in

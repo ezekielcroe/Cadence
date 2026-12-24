@@ -241,8 +241,7 @@ struct RelabelActivitySheet: View {
                         onPick(activity)
                     }
                 }
-            ),
-            allowsNone: false
+            )
         )
     }
 }
