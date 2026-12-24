@@ -67,9 +67,6 @@ struct ValidationResult {
     let conflicts: [TimeConflict]
     let canProceedWithConfirmation: Bool
 
-    var blockingConflicts: [TimeConflict]    { conflicts.filter { $0.severity == .blocking } }
-    var destructiveConflicts: [TimeConflict] { conflicts.filter { $0.severity == .destructive } }
-    var warnings: [TimeConflict]             { conflicts.filter { $0.severity == .warning } }
 
     static var valid: ValidationResult {
         ValidationResult(isValid: true, conflicts: [], canProceedWithConfirmation: true)
@@ -133,16 +130,6 @@ class ConflictDetector {
         )
     }
 
-    // MARK: - Gap Detection (ledger-backed)
-
-    func findGaps(for date: Date) -> [ComputedGap] {
-        LedgerBuilder.makeLedger(for: date, context: modelContext).gaps
-    }
-
-    func unresolvedGapCount(for date: Date = Date()) -> Int {
-        findGaps(for: date).count
-    }
-
     // MARK: - Private Helpers
 
     /// Exact interval-overlap query against the proposed range. A block
@@ -168,54 +155,5 @@ class ConflictDetector {
     private func deduplicateConflicts(_ conflicts: [TimeConflict]) -> [TimeConflict] {
         var seen = Set<String>()
         return conflicts.filter { seen.insert($0.id).inserted }
-    }
-}
-
-// MARK: - Suggested Resolutions
-
-extension ConflictDetector {
-
-    struct Resolution: Identifiable {
-        let id = UUID()
-        let title: String
-        let description: String
-        let action: () -> Void
-    }
-
-    func suggestResolutions(
-        for conflicts: [TimeConflict],
-        block: TimeBlock,
-        proposedStart: Date,
-        proposedEnd: Date
-    ) -> [Resolution] {
-        var resolutions: [Resolution] = []
-
-        for conflict in conflicts {
-            switch conflict {
-            case .overlap(let other, _):
-                resolutions.append(Resolution(
-                    title: "End at \(other.startTime.formatted(date: .omitted, time: .shortened))",
-                    description: "Adjust end time to avoid overlap",
-                    action: {}
-                ))
-                if let otherEnd = other.endTime {
-                    resolutions.append(Resolution(
-                        title: "Start at \(otherEnd.formatted(date: .omitted, time: .shortened))",
-                        description: "Adjust start time to avoid overlap",
-                        action: {}
-                    ))
-                }
-            case .completeOverwrite(let victims):
-                resolutions.append(Resolution(
-                    title: "Delete \(victims.count) block\(victims.count == 1 ? "" : "s") and proceed",
-                    description: "This cannot be undone",
-                    action: {}
-                ))
-            default:
-                break
-            }
-        }
-
-        return resolutions
     }
 }

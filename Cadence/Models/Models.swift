@@ -62,8 +62,6 @@ final class Remark {
 
     func refreshTags() { tags = Remark.extractTags(from: text) }
 
-    var displayText: String { text }
-
     var preview: String {
         let first = text.components(separatedBy: "\n").first ?? text
         return first.count > 80 ? String(first.prefix(80)) + "…" : first
@@ -89,10 +87,6 @@ final class DayNote {
         self.reflection = reflection
         self.intentionUpdatedAt  = intention.isEmpty  ? nil : Date()
         self.reflectionUpdatedAt = reflection.isEmpty ? nil : Date()
-    }
-
-    static func normalizedDate(_ date: Date) -> Date {
-        Calendar.current.startOfDay(for: date)
     }
 }
 
@@ -291,12 +285,6 @@ final class TimeBlock {
         return max(0, raw - pauseDuration)
     }
 
-    var remainingDuration: TimeInterval? {
-        guard let target = targetDuration else { return nil }
-        let remain = target - duration
-        return remain > 0 ? remain : 0
-    }
-
     var isActive:    Bool   { endTime == nil && !isPaused }
     var displayName: String { pauseCount > 0 ? "\(activityName) (paused \(pauseCount)×)" : activityName }
 
@@ -354,8 +342,4 @@ struct DayStats {
     let totalSwitches:       Int
     let blockCount:          Int
     let unaccountedDuration: TimeInterval
-
-    var sortedActivities: [(name: String, duration: TimeInterval)] {
-        activityDurations.sorted { $0.value > $1.value }.map { (name: $0.key, duration: $0.value) }
-    }
 }

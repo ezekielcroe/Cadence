@@ -198,38 +198,6 @@ struct IntentionBanner: View {
     }
 }
 
-// MARK: - Intention Display Card (unchanged)
-
-struct IntentionDisplayCard: View {
-    let intention: String
-    let onTap: () -> Void
-
-    var body: some View {
-        Button(action: onTap) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "sun.horizon.fill")
-                    .foregroundStyle(.orange)
-                    .font(.subheadline)
-                    .padding(.top, 1)
-
-                Text(intention)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "pencil")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(12)
-            .background(Color(.systemGray6))
-            .cornerRadius(12)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 // Intention, reflection and note writing: Views/Journal/JournalEditor.swift
 
 // MARK: - Current Activity Card (unchanged)

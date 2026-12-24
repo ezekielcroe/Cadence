@@ -15,18 +15,6 @@ class HistoryManager {
     static let shared = HistoryManager()
     private init() {}
 
-    func getOrGenerateSummary(for date: Date, in context: ModelContext) -> DailySummary? {
-        let normalizedDate = Calendar.current.startOfDay(for: date)
-
-        let descriptor = FetchDescriptor<DailySummary>(
-            predicate: #Predicate { $0.date == normalizedDate }
-        )
-        if let existing = try? context.fetch(descriptor).first {
-            return existing
-        }
-        return regenerateSummary(for: normalizedDate, in: context)
-    }
-
     /// Regenerates the summary of every day the block overlaps.
     /// An overnight block touches two days; both must be refreshed.
     func invalidate(block: TimeBlock, in context: ModelContext) {

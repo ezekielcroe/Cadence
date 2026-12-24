@@ -167,32 +167,6 @@ class TimeBlockEditor {
         HistoryManager.shared.invalidate(block: firstBlock,  in: modelContext)
         HistoryManager.shared.invalidate(block: secondBlock, in: modelContext)
     }
-
-    // MARK: - Adjacency Lookup
-
-    func getAdjacentBlocks(for block: TimeBlock) -> (previous: TimeBlock?, next: TimeBlock?) {
-        let calendar = Calendar.current
-        let dayStart = calendar.startOfDay(for: block.startTime)
-        let dayEnd   = calendar.date(byAdding: .day, value: 1, to: dayStart)!
-
-        let descriptor = FetchDescriptor<TimeBlock>(
-            predicate: #Predicate { b in
-                b.startTime >= dayStart && b.startTime < dayEnd && b.activityID != nil
-            },
-            sortBy: [SortDescriptor(\.startTime, order: .forward)]
-        )
-
-        guard let allBlocks = try? modelContext.fetch(descriptor),
-              let idx = allBlocks.firstIndex(where: { $0.id == block.id })
-        else { return (nil, nil) }
-
-        let previous: TimeBlock? = idx > 0 && areAdjacent(allBlocks[idx - 1], block)
-            ? allBlocks[idx - 1] : nil
-        let next: TimeBlock? = idx < allBlocks.count - 1 && areAdjacent(block, allBlocks[idx + 1])
-            ? allBlocks[idx + 1] : nil
-
-        return (previous, next)
-    }
 }
 
 // MARK: - Errors

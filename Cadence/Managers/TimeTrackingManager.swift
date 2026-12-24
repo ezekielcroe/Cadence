@@ -673,11 +673,6 @@ class TimeTrackingManager: ObservableObject {
         }
     }
 
-    func stopTimer() {
-        timer?.invalidate()
-        timer = nil
-    }
-
     // MARK: - Lifecycle
     // Persistence only. Blocks survive background/termination by virtue of
     // being persisted rows — nothing gets auto-stopped anymore.
@@ -794,20 +789,6 @@ class TimeTrackingManager: ObservableObject {
         let keepScreenOn = defaults.bool(forKey: "keepScreenOnWhileTracking")
         let isProspectiveTracking = currentTimeBlock != nil && currentTimeBlock?.endTime == nil
         UIApplication.shared.isIdleTimerDisabled = keepScreenOn && isProspectiveTracking
-    }
-
-    // MARK: - Data Queries
-
-    func getTodaysTimeBlocks() -> [TimeBlock] {
-        LedgerBuilder.makeLedger(for: Date(), context: modelContext).blocks.map(\.block)
-    }
-
-    func getTodaysStats() -> DayStats {
-        LedgerBuilder.makeLedger(for: Date(), context: modelContext).stats
-    }
-
-    func todaysLedger() -> DayLedger {
-        LedgerBuilder.makeLedger(for: Date(), context: modelContext)
     }
 
     // MARK: - Notifications

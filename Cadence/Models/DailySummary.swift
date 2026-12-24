@@ -44,21 +44,4 @@ final class DailySummary {
             self.activityBreakdownData = data
         }
     }
-    
-    /// Hydrates the breakdown data back into a usable dictionary
-    var activityBreakdown: [String: TimeInterval] {
-        guard let data = activityBreakdownData else { return [:] }
-        return (try? JSONDecoder().decode([String: TimeInterval].self, from: data)) ?? [:]
-    }
-    
-    /// Converts cached summary back to a DayStats struct for View compatibility
-    var asDayStats: DayStats {
-        DayStats(
-            totalDuration: totalDuration,
-            activityDurations: activityBreakdown,
-            totalSwitches: switchCount,
-            blockCount: blockCount,
-            unaccountedDuration: unaccountedDuration
-        )
-    }
 }

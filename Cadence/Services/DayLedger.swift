@@ -345,33 +345,4 @@ enum GapCalculator {
         computeGaps(in: blocks, from: rangeStart, to: rangeEnd, minimumDuration: 0)
             .reduce(0) { $0 + $1.duration }
     }
-
-    static func gapCount(
-        in blocks: [TimeBlock],
-        rules: [TimeBlockRule] = [],   // ignored — kept for source compatibility
-        for date: Date
-    ) -> Int {
-        LedgerBuilder.makeLedger(for: date, blocks: blocks).gaps.count
-    }
-}
-
-// MARK: - TimelineItem (public type preserved — views depend on it)
-
-enum TimelineItem: Identifiable {
-    case activity(TimeBlock)
-    case gap(ComputedGap)
-
-    var id: String {
-        switch self {
-        case .activity(let b): return "activity-\(b.id.uuidString)"
-        case .gap(let g):      return "gap-\(g.id)"
-        }
-    }
-
-    var startTime: Date {
-        switch self {
-        case .activity(let b): return b.startTime
-        case .gap(let g):      return g.start
-        }
-    }
 }

@@ -33,7 +33,6 @@ enum TimesheetRenderer {
         static let colEnd:      CGFloat = 58
         static let colDuration: CGFloat = 116
         static let colActivity: CGFloat = 186
-        static let colSubRight: CGFloat = contentWidth   // right-aligned figures
 
         static let rowHeight: CGFloat = 18
         static let remarkIndent: CGFloat = 186
