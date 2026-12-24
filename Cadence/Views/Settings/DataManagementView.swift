@@ -7,7 +7,7 @@ import OSLog
 
 struct ShareableFile: Identifiable {
     let id  = UUID()
-    let url: URL
+    let urls: [URL]
     /// Runs once the share sheet has closed, if the file was saved or sent.
     var onSaved: (() -> Void)? = nil
 }
@@ -135,7 +135,7 @@ struct DataManagementView: View {
             afterSharing?()
             afterSharing = nil
         }) { file in
-            FileShareSheet(activityItems: [file.url]) { saved in
+            FileShareSheet(activityItems: file.urls) { saved in
                 guard saved else { return }
                 // The system may report this before or after the sheet closes.
                 if shareableFile == nil {
@@ -187,22 +187,15 @@ struct DataManagementView: View {
         let filename  = exporter.generateFilename()
 
         do {
-            let url = try exporter.saveToFile(csv: csvString, filename: filename)
-            shareableFile = ShareableFile(url: url)
+            var urls = [try exporter.saveToFile(csv: csvString, filename: filename)]
+            if exportRemarksAsCSV && !allRemarks.isEmpty {
+                let remarksCSV = exporter.exportRemarks(allRemarks, blocks: allBlocks)
+                urls.append(try exporter.saveToFile(csv: remarksCSV,
+                                                    filename: exporter.generateFilename(prefix: "cadence_remarks")))
+            }
+            shareableFile = ShareableFile(urls: urls)
         } catch {
             report("The CSV file couldn't be created.", error)
-        }
-
-        // Optional separate remarks export
-        if exportRemarksAsCSV && !allRemarks.isEmpty {
-            let remarksCSV      = exporter.exportRemarks(allRemarks, blocks: allBlocks)
-            let remarksFilename = exporter.generateFilename(prefix: "cadence_remarks")
-            if let remarksURL = try? exporter.saveToFile(csv: remarksCSV, filename: remarksFilename) {
-                // Small delay so the first share sheet has time to appear
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    shareableFile = ShareableFile(url: remarksURL)
-                }
-            }
         }
     }
 
@@ -210,7 +203,7 @@ struct DataManagementView: View {
         let manager = DataArchiveManager(modelContext: modelContext)
         do {
             let url = try manager.createArchive(olderThan: nil)
-            shareableFile = ShareableFile(url: url)
+            shareableFile = ShareableFile(urls: [url])
         } catch {
             report("The backup couldn't be created.", error)
         }
@@ -222,7 +215,7 @@ struct DataManagementView: View {
         do {
             let url = try manager.createArchive(olderThan: pruneDate)
             // Deleting is offered only once the archive has left the app.
-            shareableFile = ShareableFile(url: url) { showingPruneConfirmation = true }
+            shareableFile = ShareableFile(urls: [url]) { showingPruneConfirmation = true }
         } catch {
             report("The archive couldn't be created, so nothing was deleted.", error)
         }
