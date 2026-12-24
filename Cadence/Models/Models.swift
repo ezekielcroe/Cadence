@@ -167,19 +167,23 @@ final class TimeBlockRule {
         self.createdAt       = Date()
     }
 
-    func isActiveNow() -> Bool {
+    func isActiveNow() -> Bool { isActive(at: Date()) }
+
+    /// An overnight schedule (e.g. 22:00–06:00) belongs to the day it
+    /// starts on, so Friday's still applies early on Saturday.
+    func isActive(at time: Date, calendar: Calendar = .current) -> Bool {
         guard isEnabled else { return false }
-        let now = Date(); let cal = Calendar.current
-        if !daysOfWeek.isEmpty {
-            guard daysOfWeek.contains(cal.component(.weekday, from: now)) else { return false }
+        func minutes(_ date: Date) -> Int {
+            calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
         }
-        let nowC = cal.dateComponents([.hour,.minute], from: now)
-        let sC   = cal.dateComponents([.hour,.minute], from: startTime)
-        let eC   = cal.dateComponents([.hour,.minute], from: endTime)
-        guard let n = nowC.hour.map({ $0*60 + (nowC.minute ?? 0) }),
-              let s = sC.hour.map({ $0*60 + (sC.minute ?? 0) }),
-              let e = eC.hour.map({ $0*60 + (eC.minute ?? 0) }) else { return false }
-        return e < s ? (n >= s || n < e) : (n >= s && n < e)
+        let now = minutes(time), start = minutes(startTime), end = minutes(endTime)
+
+        let startedYesterday = end < start && now < end
+        guard startedYesterday || (now >= start && (now < end || end < start)) else { return false }
+
+        guard !daysOfWeek.isEmpty else { return true }
+        let startDay = startedYesterday ? calendar.date(byAdding: .day, value: -1, to: time)! : time
+        return daysOfWeek.contains(calendar.component(.weekday, from: startDay))
     }
 
     private static let shortTimeFormatter: DateFormatter = {
