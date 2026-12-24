@@ -37,13 +37,20 @@ struct AddBlockSheet: View {
             _startTime = State(initialValue: gap.start)
             _endTime   = State(initialValue: gap.end)
         } else {
-            let calendar   = Calendar.current
-            let components = calendar.dateComponents([.year, .month, .day, .hour], from: date)
-            let startOfHour = calendar.date(from: components) ?? Date()
-
-            _startTime = State(initialValue: startOfHour)
-            _endTime   = State(initialValue: startOfHour.addingTimeInterval(3600))
+            let times  = Self.defaultTimes(for: date)
+            _startTime = State(initialValue: times.start)
+            _endTime   = State(initialValue: times.end)
         }
+    }
+
+    /// The hour containing `date`, or the hour up to now if that one isn't over yet.
+    static func defaultTimes(for date: Date, now: Date = Date(),
+                             calendar: Calendar = .current) -> (start: Date, end: Date) {
+        let start = calendar.dateInterval(of: .hour, for: date)?.start ?? date
+        let end   = start.addingTimeInterval(3600)
+        guard end > now else { return (start, end) }
+        let minute = calendar.dateInterval(of: .minute, for: now)?.start ?? now
+        return (minute.addingTimeInterval(-3600), minute)
     }
 
     // MARK: - Computed

@@ -104,6 +104,25 @@ struct EntryEditingTests {
         #expect(!check(day(2026, 3, 10, 11), day(2026, 3, 10, 10)).canProceedWithConfirmation)
     }
 
+    @Test func anEndInTheFutureIsRefused() {
+        let result = check(Date().addingTimeInterval(-3600), Date().addingTimeInterval(600))
+        #expect(result.conflicts == [.endsInFuture])
+        #expect(!result.canProceedWithConfirmation)
+    }
+
+    @Test func addingByHandStartsWithTheHourUpToNow() {
+        let now = day(2026, 3, 10, 22, 48).addingTimeInterval(20)
+        let times = AddBlockSheet.defaultTimes(for: now, now: now)
+        #expect(times.start == day(2026, 3, 10, 21, 48))
+        #expect(times.end == day(2026, 3, 10, 22, 48))
+    }
+
+    @Test func addingToAPastDayKeepsTheChosenHour() {
+        let times = AddBlockSheet.defaultTimes(for: day(2026, 2, 1, 9), now: day(2026, 3, 10, 12))
+        #expect(times.start == day(2026, 2, 1, 9))
+        #expect(times.end == day(2026, 2, 1, 10))
+    }
+
     @Test func aPartialOverlapIsAWarning() throws {
         let other = try entry(day(2026, 3, 10, 9), day(2026, 3, 10, 10))
         let result = check(day(2026, 3, 10, 9, 30), day(2026, 3, 10, 11))
@@ -130,7 +149,7 @@ struct EntryEditingTests {
         let running = TimeBlock(activity: writing, startTime: Date().addingTimeInterval(-1800))
         context.insert(running)
         try context.save()
-        let result = check(Date().addingTimeInterval(-3600), Date().addingTimeInterval(60))
+        let result = check(Date().addingTimeInterval(-3600), Date())
         #expect(result.replacedBlocks.isEmpty)
         #expect(result.conflicts == [.overlap(with: running, overlapMinutes: 30)])
     }

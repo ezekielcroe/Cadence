@@ -15,6 +15,7 @@ enum TimeConflict: Identifiable, Equatable {
     case completeOverwrite(victims: [TimeBlock])
     case endBeforeStart
     case zeroOrNegativeDuration
+    case endsInFuture
 
     var id: String {
         switch self {
@@ -22,14 +23,15 @@ enum TimeConflict: Identifiable, Equatable {
         case .completeOverwrite(let victims): return "overwrite-\(victims.map { $0.id.uuidString }.joined())"
         case .endBeforeStart:                 return "invalid-range"
         case .zeroOrNegativeDuration:         return "zero-duration"
+        case .endsInFuture:                   return "ends-in-future"
         }
     }
 
     var severity: ConflictSeverity {
         switch self {
-        case .endBeforeStart, .zeroOrNegativeDuration: return .blocking
-        case .completeOverwrite:                        return .destructive
-        case .overlap:                                  return .warning
+        case .endBeforeStart, .zeroOrNegativeDuration, .endsInFuture: return .blocking
+        case .completeOverwrite:                                      return .destructive
+        case .overlap:                                                return .warning
         }
     }
 
@@ -43,6 +45,8 @@ enum TimeConflict: Identifiable, Equatable {
             return "End time must be after start time"
         case .zeroOrNegativeDuration:
             return "Block must have a positive duration"
+        case .endsInFuture:
+            return "End time can't be in the future"
         }
     }
 }
@@ -88,11 +92,15 @@ class ConflictDetector {
 
     // MARK: - Edit Validation
 
-    func validateEdit(block: TimeBlock, newStart: Date, newEnd: Date) -> ValidationResult {
+    func validateEdit(block: TimeBlock, newStart: Date, newEnd: Date, now: Date = Date()) -> ValidationResult {
         var conflicts: [TimeConflict] = []
 
         if newEnd <= newStart { conflicts.append(.endBeforeStart) }
         if newEnd.timeIntervalSince(newStart) <= 0 { conflicts.append(.zeroOrNegativeDuration) }
+
+        // Logging runs from the end of the last entry, so one that ends
+        // later than now would stop every tap until that time arrived.
+        if newEnd > now { conflicts.append(.endsInFuture) }
 
         // Cross-midnight blocks are explicitly allowed.
 
