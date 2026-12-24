@@ -109,6 +109,18 @@ struct TimerReceipt: Identifiable, Equatable {
     func canUndo(at now: Date = Date()) -> Bool { now < undoDeadline }
 }
 
+// MARK: - NotificationScheduling
+
+/// The part of UNUserNotificationCenter used here, so tests can watch it.
+protocol NotificationScheduling {
+    func add(_ request: UNNotificationRequest)
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+}
+
+extension UNUserNotificationCenter: NotificationScheduling {
+    func add(_ request: UNNotificationRequest) { add(request, withCompletionHandler: nil) }
+}
+
 // MARK: - TimeTrackingManager
 
 @MainActor
@@ -118,6 +130,7 @@ class TimeTrackingManager: ObservableObject {
 
     private var modelContext: ModelContext
     private let defaults: UserDefaults
+    private let notifications: NotificationScheduling
 
     @Published var currentTimeBlock: TimeBlock?
     @Published var activeSet: ActivitySet?
@@ -170,9 +183,11 @@ class TimeTrackingManager: ObservableObject {
 
     // MARK: - Initialization
 
-    init(modelContext: ModelContext, defaults: UserDefaults = .standard) {
+    init(modelContext: ModelContext, defaults: UserDefaults = .standard,
+         notifications: NotificationScheduling = UNUserNotificationCenter.current()) {
         self.modelContext = modelContext
         self.defaults = defaults
+        self.notifications = notifications
 
         if defaults.object(forKey: "notificationsEnabled") == nil {
             notificationsEnabled = true
@@ -195,7 +210,7 @@ class TimeTrackingManager: ObservableObject {
                     "savedEntryMode"] {
             d.removeObject(forKey: key)
         }
-        UNUserNotificationCenter.current().removePendingNotificationRequests(
+        notifications.removePendingNotificationRequests(
             withIdentifiers: ["backgroundReminder", "pauseTimeout"]
         )
     }
@@ -325,6 +340,7 @@ class TimeTrackingManager: ObservableObject {
         discardMarker = nil   // superseded: the anchor now derives from this block
         saveAndInvalidate(block: block)
         updateIdleTimerState()
+        scheduleInactivityReminder()
 
         lastTimerReceipt = nil
         if let snapshot = LoggedBlockSnapshot(block) {
@@ -589,8 +605,7 @@ class TimeTrackingManager: ObservableObject {
     }
 
     private func scheduleTargetAlarm(duration: TimeInterval, activityName: String) {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: ["targetAlarm"])
+        notifications.removePendingNotificationRequests(withIdentifiers: ["targetAlarm"])
         guard duration > 0 else { return }
 
         let content = UNMutableNotificationContent()
@@ -600,11 +615,11 @@ class TimeTrackingManager: ObservableObject {
         content.interruptionLevel = .timeSensitive
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: duration, repeats: false)
-        center.add(UNNotificationRequest(identifier: "targetAlarm", content: content, trigger: trigger))
+        notifications.add(UNNotificationRequest(identifier: "targetAlarm", content: content, trigger: trigger))
     }
 
     private func cancelTargetAlarm() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["targetAlarm"])
+        notifications.removePendingNotificationRequests(withIdentifiers: ["targetAlarm"])
     }
 
     private func rescheduleTargetAlarmIfNeeded() {
@@ -783,7 +798,7 @@ class TimeTrackingManager: ObservableObject {
         let content = UNMutableNotificationContent()
         content.title = "Activity Set Changed"
         content.body = "\(ruleName): Switched to \(setName)"
-        UNUserNotificationCenter.current().add(UNNotificationRequest(
+        notifications.add(UNNotificationRequest(
             identifier: "setSwitch", content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)))
     }
@@ -794,7 +809,7 @@ class TimeTrackingManager: ObservableObject {
         content.title = "Timer Completed"
         content.body = "Your \(activityName) session ended while the app was closed."
         content.sound = .default
-        UNUserNotificationCenter.current().add(UNNotificationRequest(
+        notifications.add(UNNotificationRequest(
             identifier: "timerCompletedWhileAway", content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)))
     }
@@ -806,21 +821,20 @@ class TimeTrackingManager: ObservableObject {
         let interval = defaults.double(forKey: "inactivityReminderInterval")
         let reminderInterval = interval > 0 ? interval : 1800
 
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: ["inactivityReminder"])
+        notifications.removePendingNotificationRequests(withIdentifiers: ["inactivityReminder"])
 
         let content = UNMutableNotificationContent()
         content.title = "Time to log?"
         content.body = "It's been \(reminderInterval.formattedDuration) since your last entry. Tap an activity to log what you've been doing."
         content.sound = .default
 
-        center.add(UNNotificationRequest(
+        notifications.add(UNNotificationRequest(
             identifier: "inactivityReminder", content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: reminderInterval, repeats: false)))
     }
 
     private func cancelInactivityReminder() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["inactivityReminder"])
+        notifications.removePendingNotificationRequests(withIdentifiers: ["inactivityReminder"])
     }
 
     // MARK: - Persistence

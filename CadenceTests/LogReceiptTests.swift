@@ -11,6 +11,7 @@
 import Testing
 import Foundation
 import SwiftData
+import UserNotifications
 @testable import Cadence
 
 @MainActor
@@ -58,6 +59,30 @@ struct LogReceiptTests {
         #expect(receipt.canUndo())
         #expect(manager.lastCompleted?.blockID == receipt.block.blockID)
         #expect(try blockCount() == 2)
+    }
+
+    /// Remembers which notifications are waiting to be shown.
+    private final class PendingNotifications: NotificationScheduling {
+        var requests: [String: UNNotificationRequest] = [:]
+        func add(_ request: UNNotificationRequest) { requests[request.identifier] = request }
+        func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
+            for id in identifiers { requests[id] = nil }
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func loggingSetsTheInactivityReminderWhenItIsOn(isOn: Bool) throws {
+        let previousEnd = Date().addingTimeInterval(-5 * 60)
+        insertBlock(from: previousEnd.addingTimeInterval(-3600), to: previousEnd, in: context)
+        defaults.set(isOn, forKey: "inactivityReminderEnabled")
+        let pending = PendingNotifications()
+        let manager = TimeTrackingManager(modelContext: context, defaults: defaults, notifications: pending)
+
+        manager.handleActivityTap(meetings)
+        #expect((pending.requests["inactivityReminder"] != nil) == isOn)
+
+        manager.startLiveTimer(email)
+        #expect(pending.requests["inactivityReminder"] == nil)
     }
 
     @Test func longSpanConfirmsFirstThenShowsAReceipt() throws {

@@ -393,7 +393,7 @@ struct NotificationSettingsView: View {
                     Text("Inactivity Reminder")
                 } footer: {
                     if inactivityEnabled {
-                        Text("If you stop tracking and don't start a new activity within \(inactivityInterval.formattedDuration), you'll get a nudge to log what you're doing.")
+                        Text("If nothing is logged for \(inactivityInterval.formattedDuration) after your last entry, and no timer is running, you'll get a nudge to log what you've been doing.")
                     } else {
                         Text("Get a reminder when you haven't logged any activity for a while. Helpful if you tend to forget to track.")
                     }
