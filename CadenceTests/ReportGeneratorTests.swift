@@ -80,9 +80,24 @@ struct ReportGeneratorTests {
             block("Deep Work", daysAgo: 1, hour: 9, hours: 1, id: id),
             block("Focus", daysAgo: 1, hour: 11, hours: 2, id: id),
         ])
-        withKnownIssue("Insights groups by the name saved on each entry") {
-            #expect(report.activityBreakdown.map(\.name) == ["Focus"])
-            #expect(report.activityBreakdown.first?.duration == 3 * 3600)
-        }
+        #expect(report.activityBreakdown.map(\.name) == ["Focus"])
+        #expect(report.activityBreakdown.map(\.duration) == [10_800])
+    }
+
+    @Test func aRenamedActivityUsesItsCurrentNameAndGoal() {
+        let activity = Activity(name: "Focus", color: "#4CAF50", goal: .increase)
+        let report = yesterday([block("Deep Work", daysAgo: 1, hour: 9, hours: 1, id: activity.id)],
+                               activities: [activity])
+        #expect(report.activityBreakdown.map(\.name) == ["Focus"])
+        #expect(report.comparisonToPrevious?.activityChanges.first?.goal == .increase)
+    }
+
+    /// Deleting an activity and adding it again gives it a new identity.
+    @Test func twoActivitiesWithTheSameNameStayOneRow() {
+        let report = yesterday([
+            block("Email", daysAgo: 1, hour: 9, hours: 1),
+            block("Email", daysAgo: 1, hour: 11, hours: 1),
+        ])
+        #expect(report.activityBreakdown.map(\.duration) == [2 * 3600])
     }
 }

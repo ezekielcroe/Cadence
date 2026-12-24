@@ -186,6 +186,8 @@ class ReportGenerator {
             previousRange             = (lastMonthStart, min(lastMonthEndCandidate, nextMonthStart))
         }
 
+        let names = ActivityNames(activities: activities, blocks: blocks)
+
         // 2. Filter blocks
         let currentBlocks  = filterBlocks(blocks, in: currentRange)
         let previousBlocks = filterBlocks(blocks, in: previousRange)
@@ -201,9 +203,9 @@ class ReportGenerator {
         if isAverageComparison { previousTotal /= 7.0 }
 
         // 4. Activity breakdown
-        let breakdown = generateBreakdown(blocks: currentBlocks, totalDuration: currentTotal, in: currentRange)
+        let breakdown = generateBreakdown(blocks: currentBlocks, totalDuration: currentTotal, in: currentRange, names: names)
 
-        var previousBreakdown = generateBreakdown(blocks: previousBlocks, totalDuration: 1, in: previousRange)
+        var previousBreakdown = generateBreakdown(blocks: previousBlocks, totalDuration: 1, in: previousRange, names: names)
         if isAverageComparison {
             previousBreakdown = previousBreakdown.map {
                 Report.ActivityBreakdown(name: $0.name, duration: $0.duration / 7.0,
@@ -229,11 +231,11 @@ class ReportGenerator {
         // 7. Tag breakdown (from remarks in current range)
         let currentBlockIDs = Set(currentBlocks.map { $0.id })
         let currentRemarks  = remarks.filter { currentBlockIDs.contains($0.timeBlockID) }
-        let tagBreakdown    = calculateTagBreakdown(remarks: currentRemarks, blocks: currentBlocks)
+        let tagBreakdown    = calculateTagBreakdown(remarks: currentRemarks, blocks: currentBlocks, names: names)
 
         // 8. Highlights — top remarks from high-value (goal = .increase) activities
         let highlights = generateHighlights(
-            remarks: currentRemarks, blocks: currentBlocks, activities: activities
+            remarks: currentRemarks, blocks: currentBlocks, activities: activities, names: names
         )
 
         // 9. Date range label
@@ -283,8 +285,8 @@ class ReportGenerator {
 
     // MARK: - Tag Breakdown
 
-    private func calculateTagBreakdown(remarks: [Remark], blocks: [TimeBlock]) -> [TagStat] {
-        let blockLookup = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.activityName) })
+    private func calculateTagBreakdown(remarks: [Remark], blocks: [TimeBlock], names: ActivityNames) -> [TagStat] {
+        let blockLookup = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, names.name(for: $0)) })
 
         var tagData: [String: (count: Int, activities: Set<String>)] = [:]
         for remark in remarks {
@@ -309,7 +311,8 @@ class ReportGenerator {
     private func generateHighlights(
         remarks: [Remark],
         blocks: [TimeBlock],
-        activities: [Activity]
+        activities: [Activity],
+        names: ActivityNames
     ) -> [RemarkHighlight] {
         // Build lookup structures
         let blockLookup      = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0) })
@@ -320,8 +323,8 @@ class ReportGenerator {
 
         // Prioritise remarks on "Keep High" activities, then others
         let sorted = remarks.sorted { a, b in
-            let aGoal = blockLookup[a.timeBlockID].flatMap { activityGoalLookup[$0.activityName] } ?? .neutral
-            let bGoal = blockLookup[b.timeBlockID].flatMap { activityGoalLookup[$0.activityName] } ?? .neutral
+            let aGoal = blockLookup[a.timeBlockID].flatMap { activityGoalLookup[names.name(for: $0)] } ?? .neutral
+            let bGoal = blockLookup[b.timeBlockID].flatMap { activityGoalLookup[names.name(for: $0)] } ?? .neutral
             if aGoal == .increase && bGoal != .increase { return true }
             if aGoal != .increase && bGoal == .increase { return false }
             return a.timestamp > b.timestamp  // most recent first within same priority
@@ -332,7 +335,7 @@ class ReportGenerator {
             return RemarkHighlight(
                 id:            remark.id,
                 text:          remark.text,
-                activityName:  block.activityName,
+                activityName:  names.name(for: block),
                 activityColor: block.activityColor,
                 timestamp:     remark.timestamp,
                 tags:          remark.tags
@@ -377,12 +380,14 @@ class ReportGenerator {
         blocks.reduce(0) { $0 + clampedDuration(of: $1, in: range) }
     }
 
-    private func generateBreakdown(blocks: [TimeBlock], totalDuration: TimeInterval, in range: (start: Date, end: Date)) -> [Report.ActivityBreakdown] {
+    private func generateBreakdown(blocks: [TimeBlock], totalDuration: TimeInterval, in range: (start: Date, end: Date),
+                                   names: ActivityNames) -> [Report.ActivityBreakdown] {
         var dict: [String: (duration: TimeInterval, color: String)] = [:]
         for block in blocks {
             let d = clampedDuration(of: block, in: range)
-            let existing = dict[block.activityName]
-            dict[block.activityName] = ((existing?.duration ?? 0) + d, block.activityColor)
+            let name = names.name(for: block)
+            let existing = dict[name]
+            dict[name] = ((existing?.duration ?? 0) + d, block.activityColor)
         }
         return dict
             .map { name, value in

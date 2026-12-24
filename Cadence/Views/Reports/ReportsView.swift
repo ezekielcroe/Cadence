@@ -136,7 +136,8 @@ struct ReportsView: View {
         if !periodRemarks.isEmpty {
             RemarksExplorerCard(
                 remarks: periodRemarks,
-                blocks: blocksForPeriod(report.period)
+                blocks: blocksForPeriod(report.period),
+                names: ActivityNames(activities: activities, blocks: allTimeBlocks)
             )
             .padding(.horizontal)
         }
@@ -272,6 +273,7 @@ struct ActivityBreakdownCard: View {
 struct RemarksExplorerCard: View {
     let remarks: [Remark]
     let blocks: [TimeBlock]
+    let names: ActivityNames
 
     @State private var selectedActivity: String? = nil
     @State private var selectedTag: String? = nil
@@ -284,8 +286,8 @@ struct RemarksExplorerCard: View {
     }
 
     private var availableActivities: [String] {
-        let names = Set(remarks.compactMap { blockLookup[$0.timeBlockID]?.activityName })
-        return names.sorted()
+        let used = Set(remarks.compactMap { blockLookup[$0.timeBlockID].map(names.name(for:)) })
+        return used.sorted()
     }
 
     private var availableTags: [String] {
@@ -297,7 +299,7 @@ struct RemarksExplorerCard: View {
         remarks.filter { remark in
             let matchesActivity: Bool = {
                 guard let activity = selectedActivity else { return true }
-                return blockLookup[remark.timeBlockID]?.activityName == activity
+                return blockLookup[remark.timeBlockID].map(names.name(for:)) == activity
             }()
 
             let matchesTag: Bool = {
@@ -345,7 +347,7 @@ struct RemarksExplorerCard: View {
                             }
 
                             ForEach(availableActivities, id: \.self) { name in
-                                let color = blocks.first(where: { $0.activityName == name })
+                                let color = blocks.first(where: { names.name(for: $0) == name })
                                     .map { Color(hex: $0.activityColor) } ?? .gray
                                 FilterChip(
                                     label: name,

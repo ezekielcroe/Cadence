@@ -122,6 +122,7 @@ struct JournalView: View {
                         end: monthRange.end,
                         mode: mode,
                         activityName: selectedActivity,
+                        names: ActivityNames(activities: allActivities),
                         tag: selectedTag,
                         accountable: accountable,
                         isSelecting: isSelecting,
@@ -425,6 +426,7 @@ private struct JournalMonthList: View {
 
     let mode: JournalView.JournalMode
     let activityName: String?
+    let names: ActivityNames
     let tag: String?
     let accountable: Bool
     let isSelecting: Bool
@@ -435,12 +437,13 @@ private struct JournalMonthList: View {
     private let end: Date
 
     init(start: Date, end: Date, mode: JournalView.JournalMode,
-         activityName: String?, tag: String?, accountable: Bool,
+         activityName: String?, names: ActivityNames, tag: String?, accountable: Bool,
          isSelecting: Bool, selectedIDs: Binding<Set<UUID>>, actions: DayPageActions) {
         self.start = start
         self.end = end
         self.mode = mode
         self.activityName = activityName
+        self.names = names
         self.tag = tag
         self.accountable = accountable
         self.isSelecting = isSelecting
@@ -464,6 +467,7 @@ private struct JournalMonthList: View {
         options.dropTrailingGap = true
         options.minimumGap = mode == .diary ? 5 * 60 : ComputedGap.minimumDisplayDuration
         options.activityName = activityName
+        options.names = names
         options.tag = tag
         return options
     }

@@ -111,6 +111,19 @@ struct DayPageTests {
         #expect(describe(page([meetings, email], options: options)) == ["Email"])
     }
 
+    @Test func activityFilterFindsEntriesLoggedBeforeARename() {
+        let activity = Activity(name: "Focus", color: "#4CAF50")
+        let old = TimeBlock(activityID: activity.id, activityName: "Deep Work", activityColor: "#4CAF50",
+                            activitySetID: nil, startTime: day(2026, 3, 10, 9))
+        old.endTime = day(2026, 3, 10, 10)
+        var options = DayPageBuilder.Options()
+        options.activityName = "Focus"
+        options.names = ActivityNames(activities: [activity])
+        let page = DayPageBuilder.make(for: day(2026, 3, 10), blocks: [old], remarks: [],
+                                       now: day(2026, 3, 11), options: options)
+        #expect(page.entries.map(\.id) == [old.id])
+    }
+
     @Test func tagFilterShowsOnlyEntriesWithATaggedNote() throws {
         let (meetings, email) = seedMorning()
         let note = try #require(RemarkStore.addNote("Deep work #focus", toBlock: meetings.id, in: context))

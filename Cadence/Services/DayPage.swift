@@ -93,6 +93,8 @@ enum DayPageBuilder {
         var dropTrailingGap = false
         /// Only entries of this activity (by name). Filters hide gaps.
         var activityName: String? = nil
+        /// Lets `activityName` match entries logged before a rename.
+        var names: ActivityNames? = nil
         /// Only entries with a note carrying this tag. Filters hide gaps.
         var tag: String? = nil
     }
@@ -125,7 +127,8 @@ enum DayPageBuilder {
 
             let isRunning = block.endTime == nil
             if isRunning && !options.includeRunning { continue }
-            if let name = options.activityName, block.activityName != name { continue }
+            if let name = options.activityName,
+               (options.names?.name(for: block) ?? block.activityName) != name { continue }
             if let tag = options.tag, !notes.contains(where: { $0.tags.contains(tag) }) { continue }
 
             items.append(.entry(DayPage.Entry(
