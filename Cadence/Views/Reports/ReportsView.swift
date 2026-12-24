@@ -115,7 +115,7 @@ struct ReportsView: View {
 
         // Comparison card
         if let comparison = report.comparisonToPrevious {
-            ComparisonCard(comparison: comparison, period: report.period, judging: accountable)
+            ComparisonCard(comparison: comparison, judging: accountable)
                 .padding(.horizontal)
         }
 
@@ -598,7 +598,6 @@ struct TagBreakdownCard: View {
 
 struct ComparisonCard: View {
     let comparison: ReportGenerator.Report.ComparisonData
-    let period: ReportGenerator.ReportPeriod
     /// false: changes are shown in neutral colours, not good/bad.
     var judging = true
 
@@ -613,10 +612,7 @@ struct ComparisonCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(.blue)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Compared to \(comparison.comparisonLabel)").font(.headline)
-                    Text(period.comparisonDescription).font(.caption).foregroundStyle(.secondary)
-                }
+                Text("Compared to \(comparison.comparisonLabel)").font(.headline)
             }
 
             HStack {

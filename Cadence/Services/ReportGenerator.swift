@@ -28,9 +28,9 @@ class ReportGenerator {
 
         var comparisonDescription: String {
             switch self {
-            case .day:   return "vs. 7-Day Average"
-            case .week:  return "vs. 2 Weeks Ago"
-            case .month: return "vs. Last Month (Same Days)"
+            case .day:   return "7-Day Average"
+            case .week:  return "2 Weeks Ago"
+            case .month: return "Last Month (Same Days)"
             }
         }
     }
