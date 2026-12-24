@@ -154,7 +154,7 @@ struct DataManagementView: View {
             Button("Delete from App", role: .destructive) { finalizePrune() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Your archive has been shared. Records from before \(pruneDate.formatted(date: .abbreviated, time: .omitted)) will be removed from Cadence, with their notes, intentions and reflections. Only the archive file can bring them back.")
+            Text("Check that you can find the archive file first. Records from before \(pruneDate.formatted(date: .abbreviated, time: .omitted)) will be removed from Cadence, with their notes, intentions and reflections. Only the archive file can bring them back.")
         }
         .alert("Something Went Wrong", isPresented: Binding(
             get: { failure != nil }, set: { if !$0 { failure = nil } }
@@ -251,11 +251,14 @@ struct DataManagementView: View {
 struct FileShareSheet: UIViewControllerRepresentable {
     let activityItems: [Any]
     /// Called when the person finishes: true if they saved or sent the files.
+    /// Copying doesn't qualify, since the clipboard is soon overwritten.
     var onFinish: (Bool) -> Void = { _ in }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
-        controller.completionWithItemsHandler = { _, completed, _, _ in onFinish(completed) }
+        controller.completionWithItemsHandler = { activity, completed, _, _ in
+            onFinish(completed && activity != .copyToPasteboard)
+        }
         if let popover = controller.popoverPresentationController {
             popover.sourceView             = UIView()
             popover.permittedArrowDirections = []
