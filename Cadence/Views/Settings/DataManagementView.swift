@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
+import OSLog
 
 // MARK: - Helper Model for Sheet
 
@@ -26,6 +27,7 @@ struct DataManagementView: View {
     @State private var pruneDate:              Date = Date()
     @State private var restoreCount:           Int? = nil
     @State private var showingRestoreSuccess   = false
+    @State private var failure:                String?
 
     @State private var selectedArchivePeriod   = ArchivePeriod.sixMonths
 
@@ -154,6 +156,13 @@ struct DataManagementView: View {
         } message: {
             Text("Your archive has been shared. Records from before \(pruneDate.formatted(date: .abbreviated, time: .omitted)) will be removed from Cadence, with their notes, intentions and reflections. Only the archive file can bring them back.")
         }
+        .alert("Something Went Wrong", isPresented: Binding(
+            get: { failure != nil }, set: { if !$0 { failure = nil } }
+        )) {
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
+        }
         .alert("Restore Complete", isPresented: $showingRestoreSuccess) {
             Button("OK") {}
         } message: {
@@ -164,6 +173,11 @@ struct DataManagementView: View {
     }
 
     // MARK: - Actions
+
+    private func report(_ message: String, _ error: Error) {
+        Logger.store.error("\(message, privacy: .public) \(error.localizedDescription, privacy: .public)")
+        failure = "\(message) \(error.localizedDescription)"
+    }
 
     private func generateCSV() {
         let exporter = CSVExporter()
@@ -176,7 +190,7 @@ struct DataManagementView: View {
             let url = try exporter.saveToFile(csv: csvString, filename: filename)
             shareableFile = ShareableFile(url: url)
         } catch {
-            print("CSV Generation Error: \(error)")
+            report("The CSV file couldn't be created.", error)
         }
 
         // Optional separate remarks export
@@ -198,7 +212,7 @@ struct DataManagementView: View {
             let url = try manager.createArchive(olderThan: nil)
             shareableFile = ShareableFile(url: url)
         } catch {
-            print("Archive Error: \(error)")
+            report("The backup couldn't be created.", error)
         }
     }
 
@@ -210,17 +224,16 @@ struct DataManagementView: View {
             // Deleting is offered only once the archive has left the app.
             shareableFile = ShareableFile(url: url) { showingPruneConfirmation = true }
         } catch {
-            print("Prune Error: \(error)")
+            report("The archive couldn't be created, so nothing was deleted.", error)
         }
     }
 
     private func finalizePrune() {
         let manager = DataArchiveManager(modelContext: modelContext)
         do {
-            let deletedCount = try manager.deleteRecords(olderThan: pruneDate)
-            print("Deleted \(deletedCount) records")
+            _ = try manager.deleteRecords(olderThan: pruneDate)
         } catch {
-            print("Delete Error: \(error)")
+            report("The old records couldn't be deleted.", error)
         }
     }
 
@@ -232,10 +245,10 @@ struct DataManagementView: View {
                 restoreCount = try manager.restoreFromArchive(url: url)
                 showingRestoreSuccess = true
             } catch {
-                print("Restore Error: \(error)")
+                report("That file couldn't be restored. Check that it's a Cadence backup.", error)
             }
         case .failure(let error):
-            print("Import Error: \(error)")
+            report("That file couldn't be opened.", error)
         }
     }
 }
