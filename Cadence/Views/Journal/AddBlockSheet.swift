@@ -25,6 +25,7 @@ struct AddBlockSheet: View {
     @State private var endTime:          Date
     @State private var remarkText        = ""
     @State private var validationResult: ValidationResult?
+    @State private var showingConflictConfirmation = false
 
     /// `prefilledGap` sets the times when filling a blank stretch.
     init(date: Date, prefilledGap: ComputedGap? = nil, conflictDetector: ConflictDetector, onSave: @escaping () -> Void) {
@@ -198,12 +199,23 @@ struct AddBlockSheet: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") { save() }
+                    Button("Add") {
+                        if validationResult?.isValid == false { showingConflictConfirmation = true }
+                        else { save() }
+                    }
                         .fontWeight(.semibold)
                         .disabled(!canSave)
                 }
             }
             .onAppear { validate() }
+            .alert("Conflicts Detected", isPresented: $showingConflictConfirmation) {
+                Button("Cancel", role: .cancel) { }
+                Button("Save Anyway", role: .destructive) { save() }
+            } message: {
+                if let validation = validationResult {
+                    Text(validation.conflicts.map(\.description).joined(separator: "\n"))
+                }
+            }
         }
         .presentationDetents([.large])
     }
@@ -231,6 +243,8 @@ struct AddBlockSheet: View {
 
     private func save() {
         guard let activity = selectedActivity else { return }
+
+        BlockDeletion.delete(validationResult?.replacedBlocks ?? [], in: modelContext)
 
         let block = TimeBlock(
             activityID: activity.id,

@@ -121,9 +121,17 @@ struct EntryEditingTests {
         let covered = try entry(day(2026, 3, 10, 9), day(2026, 3, 10, 10))
         let partial = try entry(day(2026, 3, 10, 10), day(2026, 3, 10, 12))
         let result = check(day(2026, 3, 10, 8), day(2026, 3, 10, 11))
-        withKnownIssue("The check stops at the first replaced entry") {
-            #expect(result.conflicts == [.completeOverwrite(victims: [covered]),
-                                         .overlap(with: partial, overlapMinutes: 60)])
-        }
+        #expect(result.conflicts == [.completeOverwrite(victims: [covered]),
+                                     .overlap(with: partial, overlapMinutes: 60)])
+        #expect(result.replacedBlocks == [covered])
+    }
+
+    @Test func aRunningTimerIsNeverReplaced() throws {
+        let running = TimeBlock(activity: writing, startTime: Date().addingTimeInterval(-1800))
+        context.insert(running)
+        try context.save()
+        let result = check(Date().addingTimeInterval(-3600), Date().addingTimeInterval(60))
+        #expect(result.replacedBlocks.isEmpty)
+        #expect(result.conflicts == [.overlap(with: running, overlapMinutes: 30)])
     }
 }

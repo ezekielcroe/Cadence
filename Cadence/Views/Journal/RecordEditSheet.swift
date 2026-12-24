@@ -310,6 +310,8 @@ struct QuickEditSheet: View {
         let oldStart = block.startTime
         let oldEnd   = block.endTime
 
+        BlockDeletion.delete(validationResult?.replacedBlocks ?? [], in: modelContext)
+
         block.startTime = editedStartTime
         if block.endTime != nil { block.endTime = editedEndTime }
 

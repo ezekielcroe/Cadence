@@ -38,7 +38,7 @@ enum TimeConflict: Identifiable, Equatable {
         case .overlap(let block, let minutes):
             return "Overlaps with \"\(block.activityName)\" by \(minutes) minutes"
         case .completeOverwrite(let victims):
-            return "This will delete: \(victims.map { $0.activityName }.joined(separator: ", "))"
+            return "This will delete: \(victims.map { $0.activityName }.joined(separator: ", ")), with any notes"
         case .endBeforeStart:
             return "End time must be after start time"
         case .zeroOrNegativeDuration:
@@ -62,6 +62,14 @@ struct ValidationResult {
     let conflicts: [TimeConflict]
     let canProceedWithConfirmation: Bool
 
+
+    /// Entries that saving replaces. Delete them when the save goes ahead.
+    var replacedBlocks: [TimeBlock] {
+        conflicts.flatMap { conflict -> [TimeBlock] in
+            if case .completeOverwrite(let victims) = conflict { return victims }
+            return []
+        }
+    }
 
     static var valid: ValidationResult {
         ValidationResult(isValid: true, conflicts: [], canProceedWithConfirmation: true)
@@ -98,22 +106,22 @@ class ConflictDetector {
             proposedEnd: newEnd
         )
 
-        for other in overlaps {
-            let otherEnd = other.endTime ?? Date()
-            if newStart <= other.startTime && newEnd >= otherEnd {
-                let victims = overlaps.filter { victim in
-                    let victimEnd = victim.endTime ?? Date()
-                    return newStart <= victim.startTime && newEnd >= victimEnd
-                }
-                if !victims.isEmpty { conflicts.append(.completeOverwrite(victims: victims)) }
-                break
-            } else {
-                let overlapStart   = max(newStart, other.startTime)
-                let overlapEnd     = min(newEnd, otherEnd)
-                let overlapMinutes = Int(overlapEnd.timeIntervalSince(overlapStart) / 60)
-                if overlapMinutes > 0 {
-                    conflicts.append(.overlap(with: other, overlapMinutes: overlapMinutes))
-                }
+        // Finished entries that are covered completely are replaced. A
+        // running timer is only ever reported as an overlap.
+        func isReplaced(_ other: TimeBlock) -> Bool {
+            guard let otherEnd = other.endTime else { return false }
+            return newStart <= other.startTime && newEnd >= otherEnd
+        }
+
+        let replaced = overlaps.filter(isReplaced)
+        if !replaced.isEmpty { conflicts.append(.completeOverwrite(victims: replaced)) }
+
+        for other in overlaps where !isReplaced(other) {
+            let overlapStart   = max(newStart, other.startTime)
+            let overlapEnd     = min(newEnd, other.endTime ?? Date())
+            let overlapMinutes = Int(overlapEnd.timeIntervalSince(overlapStart) / 60)
+            if overlapMinutes > 0 {
+                conflicts.append(.overlap(with: other, overlapMinutes: overlapMinutes))
             }
         }
 
