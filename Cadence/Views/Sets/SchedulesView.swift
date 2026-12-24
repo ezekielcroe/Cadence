@@ -173,7 +173,8 @@ struct AddScheduleView: View {
             name:         name,
             startTime:    startTime,
             endTime:      endTime,
-            daysOfWeek:   Array(selectedDays),
+            linkedSetID:  linkedSetID,
+            daysOfWeek:   Array(selectedDays)
         )
         modelContext.insert(rule)
         modelContext.saveOrLog()

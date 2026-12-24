@@ -155,7 +155,7 @@ final class TimeBlockRule {
     var daysOfWeek:      [Int]
     var createdAt:       Date
 
-    init(name: String, startTime: Date, endTime: Date, linkedSetID: UUID? = nil,
+    init(name: String, startTime: Date, endTime: Date, linkedSetID: UUID?,
          daysOfWeek: [Int] = []) {
         self.id              = UUID()
         self.name            = name
