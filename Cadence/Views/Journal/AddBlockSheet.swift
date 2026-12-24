@@ -249,7 +249,7 @@ struct AddBlockSheet: View {
             modelContext.insert(remark)
         }
 
-        try? modelContext.save()
+        modelContext.saveOrLog()
         onSave()
         dismiss()
     }

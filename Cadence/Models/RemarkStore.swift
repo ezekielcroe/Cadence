@@ -35,7 +35,7 @@ enum RemarkStore {
         guard !trimmed.isEmpty else { return nil }
         let remark = Remark(timeBlockID: blockID, text: trimmed, timestamp: now)
         context.insert(remark)
-        try? context.save()
+        context.saveOrLog()
         return remark
     }
 
@@ -51,12 +51,12 @@ enum RemarkStore {
         guard remark.text != trimmed else { return remark }
         remark.text = trimmed
         remark.refreshTags()
-        try? context.save()
+        context.saveOrLog()
         return remark
     }
 
     static func deleteNote(_ remark: Remark, in context: ModelContext) {
         context.delete(remark)
-        try? context.save()
+        context.saveOrLog()
     }
 }

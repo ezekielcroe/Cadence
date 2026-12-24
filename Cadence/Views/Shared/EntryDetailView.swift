@@ -47,7 +47,7 @@ struct EntryDetailView: View {
         .sheet(item: $editingBlock) { block in
             QuickEditSheet(block: block,
                            conflictDetector: ConflictDetector(modelContext: modelContext),
-                           onSave: { try? modelContext.save() })
+                           onSave: { modelContext.saveOrLog() })
         }
         .confirmationDialog("Delete this entry?", isPresented: $showingDeleteConfirm,
                             titleVisibility: .visible) {

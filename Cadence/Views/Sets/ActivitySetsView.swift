@@ -66,7 +66,7 @@ struct ActivitySetsView: View {
             }
             modelContext.delete(set)
         }
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 
@@ -99,7 +99,7 @@ struct ActivitySetDetailView: View {
                             }
                         }
                         activitySet.isActive = newValue
-                        try? modelContext.save()
+                        modelContext.saveOrLog()
                     }
                 ))
             } header: {
@@ -155,7 +155,7 @@ struct ActivitySetDetailView: View {
 
     private func removeFromSet(_ activity: Activity) {
         activitySet.activities.removeAll { $0.id == activity.id }
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 
@@ -226,7 +226,7 @@ struct AddToSetSheet: View {
                 set.activities.append(activity)
             }
         }
-        try? modelContext.save()
+        modelContext.saveOrLog()
         dismiss()
     }
 }
@@ -261,7 +261,7 @@ struct AddActivitySetView: View {
 
     private func addSet() {
         modelContext.insert(ActivitySet(name: name))
-        try? modelContext.save()
+        modelContext.saveOrLog()
         dismiss()
     }
 }

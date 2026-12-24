@@ -156,13 +156,13 @@ struct JournalView: View {
         .sheet(item: $editingBlock) { block in
             QuickEditSheet(block: block,
                            conflictDetector: ConflictDetector(modelContext: modelContext),
-                           onSave: { try? modelContext.save() })
+                           onSave: { modelContext.saveOrLog() })
         }
         .sheet(item: $addMode) { addMode in
             AddBlockSheet(date: addMode.gap?.start ?? defaultAddDate,
                           prefilledGap: addMode.gap,
                           conflictDetector: ConflictDetector(modelContext: modelContext),
-                          onSave: { try? modelContext.save() })
+                          onSave: { modelContext.saveOrLog() })
         }
         .alert("Can't merge these entries", isPresented: $showingMergeError) {
             Button("OK", role: .cancel) { }

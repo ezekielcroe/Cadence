@@ -52,7 +52,7 @@ struct SchedulesView: View {
 
     private func deleteSchedule(at offsets: IndexSet) {
         for index in offsets { modelContext.delete(schedules[index]) }
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 
@@ -90,7 +90,7 @@ struct ScheduleRuleRow: View {
             Spacer()
             Toggle("", isOn: Binding(
                 get: { rule.isEnabled },
-                set: { rule.isEnabled = $0; try? modelContext.save() }
+                set: { rule.isEnabled = $0; modelContext.saveOrLog() }
             ))
             .labelsHidden()
         }
@@ -176,7 +176,7 @@ struct AddScheduleView: View {
             daysOfWeek:   Array(selectedDays),
         )
         modelContext.insert(rule)
-        try? modelContext.save()
+        modelContext.saveOrLog()
         dismiss()
     }
 }
@@ -258,7 +258,7 @@ struct ScheduleEditView: View {
             Section {
                 Button("Delete Schedule", role: .destructive) {
                     modelContext.delete(rule)
-                    try? modelContext.save()
+                    modelContext.saveOrLog()
                     dismiss()
                 }
             }
@@ -268,7 +268,7 @@ struct ScheduleEditView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") {
-                    try? modelContext.save()
+                    modelContext.saveOrLog()
                     dismiss()
                 }
             }

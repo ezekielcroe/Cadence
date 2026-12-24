@@ -826,11 +826,7 @@ class TimeTrackingManager: ObservableObject {
     // MARK: - Persistence
 
     private func saveContext() {
-        do {
-            try modelContext.save()
-        } catch {
-            print("[Cadence] Failed to save context: \(error)")
-        }
+        modelContext.saveOrLog()
     }
 
     /// Saves, refreshes the anchor cache, and invalidates the summary of

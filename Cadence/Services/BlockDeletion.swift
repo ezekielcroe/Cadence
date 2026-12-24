@@ -69,7 +69,7 @@ enum BlockDeletion {
 
         for note in notes { context.delete(note) }
         context.delete(block)
-        try? context.save()
+        context.saveOrLog()
         HistoryManager.shared.invalidate(from: snapshot.startTime, to: snapshot.endTime ?? Date(), in: context)
         return snapshot
     }
@@ -101,7 +101,7 @@ enum BlockDeletion {
             context.insert(remark)
         }
 
-        try? context.save()
+        context.saveOrLog()
         HistoryManager.shared.invalidate(from: deleted.startTime, to: deleted.endTime ?? Date(), in: context)
         return block
     }

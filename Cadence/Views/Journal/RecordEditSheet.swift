@@ -324,7 +324,7 @@ struct QuickEditSheet: View {
 
         handleTimestampAdjustments(oldStart: oldStart, oldEnd: oldEnd,
                                    newStart: editedStartTime, newEnd: editedEndTime)
-        try? modelContext.save()
+        modelContext.saveOrLog()
 
         HistoryManager.shared.invalidateDate(oldStart, in: modelContext)
         HistoryManager.shared.invalidate(block: block, in: modelContext)
@@ -377,14 +377,14 @@ struct QuickEditSheet: View {
         guard !trimmed.isEmpty else { return }
         let remark = Remark(timeBlockID: block.id, text: trimmed)
         modelContext.insert(remark)
-        try? modelContext.save()
+        modelContext.saveOrLog()
         newRemarkText = ""
         remarkFieldFocused = false
     }
 
     private func deleteRemark(_ remark: Remark) {
         modelContext.delete(remark)
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 

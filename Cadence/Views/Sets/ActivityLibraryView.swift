@@ -44,7 +44,7 @@ struct ActivityLibraryView: View {
 
     private func deleteActivity(at offsets: IndexSet) {
         for index in offsets { modelContext.delete(allActivities[index]) }
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 
@@ -189,7 +189,7 @@ struct AddActivityView: View {
             set.activities.append(activity)
         }
 
-        try? modelContext.save()
+        modelContext.saveOrLog()
         dismiss()
     }
 }
@@ -276,7 +276,7 @@ struct ActivityEditView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { try? modelContext.save(); dismiss() }
+                Button("Done") { modelContext.saveOrLog(); dismiss() }
             }
         }
     }

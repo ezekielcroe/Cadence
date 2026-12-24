@@ -71,7 +71,7 @@ enum DayNoteStore {
             note.reflectionUpdatedAt = trimmed.isEmpty ? nil : now
         }
 
-        try? context.save()
+        context.saveOrLog()
         return note
     }
 }

@@ -142,7 +142,7 @@ struct CadenceApp: App {
             daysOfWeek: []
         ))
         
-        try? context.save() 
+        context.saveOrLog() 
     }
 
 }
