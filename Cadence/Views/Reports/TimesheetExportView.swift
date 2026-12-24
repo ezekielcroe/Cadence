@@ -69,9 +69,10 @@ struct TimesheetExportView: View {
                     .pickerStyle(.segmented)
 
                     if period == .custom {
-                        DatePicker("From", selection: $customStart, displayedComponents: .date)
+                        DatePicker("From", selection: $customStart,
+                                   in: ...Date(), displayedComponents: .date)
                         DatePicker("To", selection: $customEnd,
-                                   in: customStart...Date(), displayedComponents: .date)
+                                   in: Self.endDates(from: customStart), displayedComponents: .date)
                     }
                 }
 
@@ -124,14 +125,24 @@ struct TimesheetExportView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .onChange(of: period) { _, _ in generatedURL = nil }
-            .onChange(of: includeGaps) { _, _ in generatedURL = nil }
-            .onChange(of: includeRemarks) { _, _ in generatedURL = nil }
+            .onChange(of: customStart) { _, start in customEnd = max(customEnd, start) }
+            .onChange(of: choices) { _, _ in generatedURL = nil }
         }
+    }
+
+    /// Everything the PDF is made from; changing any of it retires the old file.
+    private var choices: [AnyHashable] {
+        [period, customStart, customEnd, ownerName, includeGaps, includeRemarks]
+    }
+
+    /// The dates "To" may take: from the start date until now.
+    static func endDates(from start: Date, now: Date = Date()) -> ClosedRange<Date> {
+        min(start, now)...now
     }
 
     private func generate() {
         isGenerating = true
+        generatedURL = nil
         errorMessage = nil
         defer { isGenerating = false }
 
