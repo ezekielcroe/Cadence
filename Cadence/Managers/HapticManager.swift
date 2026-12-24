@@ -16,6 +16,11 @@ class HapticManager {
     private let selectionGen    = UISelectionFeedbackGenerator()
     private let notificationGen = UINotificationFeedbackGenerator()
 
+    /// On until someone turns it off, matching the switch in Interface.
+    static func isEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: "hapticsEnabled") as? Bool ?? true
+    }
+
     private init() {
         impactLight.prepare()
         impactMedium.prepare()
@@ -25,7 +30,7 @@ class HapticManager {
     }
 
     func impact(style: UIImpactFeedbackGenerator.FeedbackStyle = .medium, intensity: CGFloat = 1.0) {
-        guard UserDefaults.standard.bool(forKey: "hapticsEnabled") else { return }
+        guard Self.isEnabled() else { return }
         switch style {
         case .light:  impactLight.impactOccurred(intensity: intensity)
         case .medium: impactMedium.impactOccurred(intensity: intensity)
@@ -37,12 +42,12 @@ class HapticManager {
     }
 
     func selection() {
-        guard UserDefaults.standard.bool(forKey: "hapticsEnabled") else { return }
+        guard Self.isEnabled() else { return }
         selectionGen.selectionChanged()
     }
 
     func notification(type: UINotificationFeedbackGenerator.FeedbackType) {
-        guard UserDefaults.standard.bool(forKey: "hapticsEnabled") else { return }
+        guard Self.isEnabled() else { return }
         notificationGen.notificationOccurred(type)
     }
 }
