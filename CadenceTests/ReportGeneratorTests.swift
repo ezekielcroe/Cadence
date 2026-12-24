@@ -48,6 +48,32 @@ struct ReportGeneratorTests {
         #expect(report.comparisonToPrevious?.previousDuration == 3600)
     }
 
+    // MARK: - Periods
+
+    @Test func lastWeekIsTheCalendarWeekBeforeThisOne() {
+        let now = day(2026, 12, 24, 22, 48)
+        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)!.start
+        let range = ReportGenerator.currentRange(for: .week, now: now)
+        #expect(range.end == thisWeek)
+        #expect(calendar.dateComponents([.day], from: range.start, to: range.end).day == 7)
+    }
+
+    @Test func monthRunsFromTheFirstUntilNow() {
+        let now = day(2026, 12, 24, 22, 48)
+        let range = ReportGenerator.currentRange(for: .month, now: now)
+        #expect(range.start == day(2026, 12, 1))
+        #expect(range.end == now)
+    }
+
+    @Test(arguments: ReportGenerator.ReportPeriod.allCases)
+    func notesAndTotalsAreMadeFromTheSameEntries(period: ReportGenerator.ReportPeriod) {
+        let blocks = (0..<45).map { block("Work", daysAgo: $0, hour: 0, hours: 0.001) }
+        let report = ReportGenerator().generateReport(for: period, blocks: blocks, activities: [])
+        #expect(ReportGenerator.blocks(blocks, in: period).count == report.totalBlocks)
+    }
+
+    // MARK: - Renaming
+
     @Test func renamingAnActivityKeepsItsHistoryTogether() {
         let id = UUID()
         let report = yesterday([

@@ -127,6 +127,29 @@ class ReportGenerator {
         let tags: [String]
     }
 
+    // MARK: - Period
+
+    /// The dates a period covers. Everything on Insights uses this.
+    static func currentRange(for period: ReportPeriod, now: Date = Date(),
+                             calendar: Calendar = .current) -> (start: Date, end: Date) {
+        switch period {
+        case .day:
+            let today = calendar.startOfDay(for: now)
+            return (calendar.date(byAdding: .day, value: -1, to: today)!, today)
+        case .week:
+            let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)!.start
+            return (calendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek)!, thisWeek)
+        case .month:
+            return (calendar.dateInterval(of: .month, for: now)!.start, now)
+        }
+    }
+
+    /// The entries a period's figures are made from.
+    static func blocks(_ blocks: [TimeBlock], in period: ReportPeriod, now: Date = Date()) -> [TimeBlock] {
+        let range = currentRange(for: period, now: now)
+        return blocks.filter { $0.startTime < range.end && ($0.endTime ?? now) > range.start }
+    }
+
     // MARK: - Generate Report
 
     /// Full report including semantic layers from remarks.
@@ -140,29 +163,22 @@ class ReportGenerator {
         let now = Date()
 
         // 1. Determine date ranges
-        let currentRange: (start: Date, end: Date)
+        let currentRange = Self.currentRange(for: period, now: now, calendar: calendar)
         let previousRange: (start: Date, end: Date)
         var isAverageComparison = false
 
         switch period {
         case .day:
-            let todayStart     = calendar.startOfDay(for: now)
-            let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: todayStart)!
-            currentRange       = (yesterdayStart, todayStart)
-            let sevenDaysAgo   = calendar.date(byAdding: .day, value: -7, to: yesterdayStart)!
-            previousRange      = (sevenDaysAgo, yesterdayStart)
+            let sevenDaysAgo   = calendar.date(byAdding: .day, value: -7, to: currentRange.start)!
+            previousRange      = (sevenDaysAgo, currentRange.start)
             isAverageComparison = true
 
         case .week:
-            let currentWeekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now))!
-            let lastWeekStart    = calendar.date(byAdding: .weekOfYear, value: -1, to: currentWeekStart)!
-            currentRange         = (lastWeekStart, currentWeekStart)
-            let twoWeeksAgoStart = calendar.date(byAdding: .weekOfYear, value: -1, to: lastWeekStart)!
-            previousRange        = (twoWeeksAgoStart, lastWeekStart)
+            let twoWeeksAgoStart = calendar.date(byAdding: .weekOfYear, value: -1, to: currentRange.start)!
+            previousRange        = (twoWeeksAgoStart, currentRange.start)
 
         case .month:
-            let thisMonthStart        = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
-            currentRange              = (thisMonthStart, now)
+            let thisMonthStart        = currentRange.start
             let lastMonthStart        = calendar.date(byAdding: .month, value: -1, to: thisMonthStart)!
             let daysInCurrent         = calendar.dateComponents([.day], from: thisMonthStart, to: now).day ?? 0
             let lastMonthEndCandidate = calendar.date(byAdding: .day, value: daysInCurrent, to: lastMonthStart)!

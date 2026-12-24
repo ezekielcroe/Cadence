@@ -161,8 +161,7 @@ struct ReportsView: View {
     // MARK: - Period helpers
 
     private func blocksForPeriod(_ period: ReportGenerator.ReportPeriod) -> [TimeBlock] {
-        let (start, end) = periodRange(period)
-        return allTimeBlocks.filter { $0.startTime >= start && $0.startTime < end }
+        ReportGenerator.blocks(allTimeBlocks, in: period)
     }
 
     private func remarksForPeriod(_ period: ReportGenerator.ReportPeriod) -> [Remark] {
@@ -171,18 +170,6 @@ struct ReportsView: View {
         return allRemarks
             .filter { blockIDs.contains($0.timeBlockID) }
             .sorted { $0.timestamp > $1.timestamp }
-    }
-
-    private func periodRange(_ period: ReportGenerator.ReportPeriod) -> (Date, Date) {
-        let cal = Calendar.current
-        let now = Date()
-        let start: Date
-        switch period {
-        case .day:   start = cal.startOfDay(for: now.addingTimeInterval(-86400))
-        case .week:  start = cal.startOfDay(for: now.addingTimeInterval(-7 * 86400))
-        case .month: start = cal.startOfDay(for: now.addingTimeInterval(-30 * 86400))
-        }
-        return (start, now)
     }
 }
 
