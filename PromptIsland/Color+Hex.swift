@@ -1,5 +1,5 @@
 //
-//  Extensions.swift
+//  Color+Hex.swift
 //  Cadence
 //
 //  Colours from hex strings.

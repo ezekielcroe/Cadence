@@ -17,6 +17,8 @@ struct NewStudyView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var showingDetails = false
+    @State private var editingPrompt: PromptEdit?
+    @State private var access = PromptAccess()
 
     private var comparedStudy: Study? {
         draft.comparedStudyID.flatMap { id in studies.first { $0.id == id } }
@@ -48,11 +50,21 @@ struct NewStudyView: View {
                             StudyDetailFields(draft: $draft)
                         }
                     }
+                    DraftPromptsSection(draft: $draft, editing: $editingPrompt, access: access, studies: studies)
                 } else if draft.comparedStudyID == nil {
                     StudyExamplesSection { draft = $0 }
                 }
             }
             .scrollDismissesKeyboard(.interactively)
+            .task { await access.refresh() }
+            .sheet(item: $editingPrompt) { edit in
+                PromptEditorView(edit: edit, isTimed: draft.kind == .timer, studyID: nil) {
+                    draft.save($0)
+                } onDelete: {
+                    draft.prompts.removeAll { $0.id == edit.id }
+                }
+                .onDisappear { Task { await access.refresh() } }
+            }
             .navigationTitle(draft.isChange ? "Try a Change" : "New Study")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -76,7 +88,10 @@ struct NewStudyView: View {
         HapticManager.shared.notification(type: .success)
         let context = modelContext
         NotificationPermission.requestIfNeeded { allowed in
-            if allowed { StudyReminders.refresh(in: context) }
+            if allowed {
+                StudyReminders.refresh(in: context)
+                PromptManager.shared.sync()
+            }
         }
         dismiss()
         onStarted()

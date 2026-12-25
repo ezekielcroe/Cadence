@@ -58,6 +58,8 @@ final class Study {
     var resultSeenAt:   Date?
     /// The earlier study this one is a change to, or a repeat of.
     var comparedStudyID: UUID?
+    /// Its prompts, stored as one piece.
+    private var promptsData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \StudyEntry.study)
     var entries: [StudyEntry] = []
@@ -65,6 +67,12 @@ final class Study {
     var kind: StudyKind { StudyKind(rawValue: kindRaw) ?? .tap }
     var aim: StudyAim { StudyAim(rawValue: aimRaw) ?? .findOut }
     var checkTime: StudyCheckTime { StudyCheckTime(rawValue: checkTimeRaw) ?? .evening }
+
+    /// When it asks, or logs by itself. Empty for most studies.
+    var prompts: [StudyPrompt] {
+        get { promptsData.flatMap { try? JSONDecoder().decode([StudyPrompt].self, from: $0) } ?? [] }
+        set { promptsData = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue) }
+    }
 
     init(question: String, name: String, buttonLabel: String, kind: StudyKind = .tap,
          aim: StudyAim = .findOut, targetDays: Int = 4, lengthDays: Int = 14,
@@ -95,12 +103,15 @@ final class StudyEntry {
     var duration: TimeInterval?
     /// True when it was added at the daily check, from memory.
     var addedLater: Bool
+    /// True when a silent prompt added it.
+    var isAutomatic: Bool = false
     var study: Study?
 
-    init(time: Date, duration: TimeInterval? = nil, addedLater: Bool = false) {
+    init(time: Date, duration: TimeInterval? = nil, addedLater: Bool = false, isAutomatic: Bool = false) {
         self.id         = UUID()
         self.time       = time
         self.duration   = duration
         self.addedLater = addedLater
+        self.isAutomatic = isAutomatic
     }
 }

@@ -18,7 +18,8 @@ struct BackupMetadata: Codable {
     // 4.0: Activity.setID → setIDs (many-to-many sets)
     // 4.1: pauses, goals and schedules
     // 4.2: studies
-    var version: String = "4.2"
+    // 4.3: prompts, and which entries they logged
+    var version: String = "4.3"
     let exportDate: Date
     let recordCount: Int
     let appVersion: String
@@ -105,6 +106,7 @@ struct StudyDTO: Codable {
     let stoppedAt:       Date?
     let resultSeenAt:    Date?
     let comparedStudyID: UUID?
+    let prompts:         [StudyPrompt]?     // nil in backups older than 4.3
     let entries:         [StudyEntryDTO]
 
     init(_ study: Study) {
@@ -127,7 +129,23 @@ struct StudyDTO: Codable {
         stoppedAt       = study.stoppedAt
         resultSeenAt    = study.resultSeenAt
         comparedStudyID = study.comparedStudyID
-        entries         = study.entries.map(StudyEntryDTO.init)
+        prompts         = study.prompts.map {
+            // Chosen apps and calendars only mean something on the device
+            // they were chosen on, so a restored prompt asks for them again.
+            var prompt = $0
+            switch prompt.trigger {
+            case .use(var use) where use.apps != nil:
+                use.apps = Data()
+                prompt.trigger = .use(use)
+            case .event(var event) where event.calendars != nil:
+                event.calendars = []
+                prompt.trigger = .event(event)
+            default:
+                break
+            }
+            return prompt
+        }
+        entries         = study.entries.map { StudyEntryDTO($0) }
     }
 
     /// Adds the study and its entries to `context`.
@@ -144,9 +162,11 @@ struct StudyDTO: Codable {
         study.stoppedAt       = stoppedAt
         study.resultSeenAt    = resultSeenAt
         study.comparedStudyID = comparedStudyID
+        study.prompts         = prompts ?? []
         context.insert(study)
         for dto in entries {
-            let entry = StudyEntry(time: dto.time, duration: dto.duration, addedLater: dto.addedLater)
+            let entry = StudyEntry(time: dto.time, duration: dto.duration, addedLater: dto.addedLater,
+                                   isAutomatic: dto.isAutomatic ?? false)
             entry.id = dto.id
             context.insert(entry)
             entry.study = study
@@ -159,12 +179,14 @@ struct StudyEntryDTO: Codable {
     let time:       Date
     let duration:   TimeInterval?
     let addedLater: Bool
+    let isAutomatic: Bool?     // nil in backups older than 4.3
 
     init(_ entry: StudyEntry) {
-        id         = entry.id
-        time       = entry.time
-        duration   = entry.duration
-        addedLater = entry.addedLater
+        id          = entry.id
+        time        = entry.time
+        duration    = entry.duration
+        addedLater  = entry.addedLater
+        isAutomatic = entry.isAutomatic
     }
 }
 
@@ -265,7 +287,7 @@ class DataArchiveManager {
         let backup = BackupData(
             metadata: metadata, activities: activityDTOs, activitySets: setDTOs,
             timeBlocks: blockDTOs, remarks: remarkDTOs, dayNotes: noteDTOs,
-            schedules: scheduleDTOs, studies: studies.map(StudyDTO.init)
+            schedules: scheduleDTOs, studies: studies.map { StudyDTO($0) }
         )
 
         let encoder = JSONEncoder()

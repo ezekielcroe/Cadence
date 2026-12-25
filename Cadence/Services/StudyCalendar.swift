@@ -80,6 +80,13 @@ struct StudyCalendar {
         calendar.date(byAdding: .day, value: index, to: firstDay)!
     }
 
+    /// When the last day is over. For a study about nights, that's noon.
+    var end: Date {
+        let midnight = date(ofDay: length)
+        guard checkTime == .morning else { return midnight }
+        return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: midnight) ?? midnight
+    }
+
     /// Minutes from the start of the day `time` is shown on, so 12:15 AM on
     /// a night study is 24h 15m and sorts after 11 PM.
     func minutes(of time: Date) -> Int {

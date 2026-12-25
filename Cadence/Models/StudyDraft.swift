@@ -15,6 +15,7 @@ struct StudyDraft: Identifiable, Equatable {
     var lengthDays = 14
     var cue = ""
     var guess = ""
+    var prompts: [StudyPrompt] = []
     /// The study this one is a change to, or a repeat of.
     var comparedStudyID: UUID?
     /// Started from "Try a change", so the question is about what's different.
@@ -56,6 +57,15 @@ struct StudyDraft: Identifiable, Equatable {
         set { ownCheckTime = newValue }
     }
 
+    /// Adds a prompt, or replaces the one with the same id.
+    mutating func save(_ prompt: StudyPrompt) {
+        if let index = prompts.firstIndex(where: { $0.id == prompt.id }) {
+            prompts[index] = prompt
+        } else {
+            prompts.append(prompt)
+        }
+    }
+
     /// Long enough to be a question. Nothing else is required.
     var isReady: Bool { question.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3 }
 
@@ -75,6 +85,7 @@ struct StudyDraft: Identifiable, Equatable {
             createdAt: now, colorIndex: colorIndex
         )
         study.comparedStudyID = comparedStudyID
+        study.prompts = prompts.map { $0.settled(isTimed: kind == .timer) }
         return study
     }
 
@@ -99,6 +110,7 @@ struct StudyDraft: Identifiable, Equatable {
         draft.checkTime       = study.checkTime
         draft.lengthDays      = study.stoppedAt == nil ? study.lengthDays : 14
         draft.cue             = study.cue
+        draft.prompts         = study.prompts.map { $0.copy() }
         draft.comparedStudyID = study.id
         draft.isChange        = true
         return draft

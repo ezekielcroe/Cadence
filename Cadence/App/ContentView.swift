@@ -44,7 +44,10 @@ struct ContentView: View {
                     .tabItem { Label("Settings", systemImage: "gear") }
                     .tag(AppTab.settings)
             }
-            .background { StudyReminderSync() }
+            .background {
+                StudyReminderSync()
+                PromptSync()
+            }
             .onChange(of: journalOn) { _, isOn in
                 JournalNotificationManager.shared.rescheduleAll()
                 if !isOn { manager.cancelInactivityReminder() }
@@ -73,6 +76,29 @@ private struct StudyReminderSync: View {
         Color.clear
             .onChange(of: StudyReminders.upcoming(for: studies), initial: true) { _, reminders in
                 StudyReminders.schedule(reminders)
+            }
+    }
+}
+
+/// Tells PromptManager when a study changes in a way prompts depend on.
+private struct PromptSync: View {
+    @Query private var studies: [Study]
+    @AppStorage("notificationsEnabled") private var notificationsEnabled = true
+
+    private struct Snapshot: Equatable {
+        let plan: PromptPlan
+        let entryCounts: [Int]
+        let timers: [Date?]
+        let allowsAsking: Bool
+    }
+
+    var body: some View {
+        Color.clear
+            .onChange(of: Snapshot(plan: PromptPlanner.plan(for: studies),
+                                   entryCounts: studies.map(\.entries.count),
+                                   timers: studies.map(\.timerStartedAt),
+                                   allowsAsking: notificationsEnabled)) {
+                PromptManager.shared.sync()
             }
     }
 }

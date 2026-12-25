@@ -23,12 +23,21 @@ class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
-    /// Called when the user taps a notification. Default handling — brings app to foreground.
+    /// Called when the user taps a notification, which opens the app, or
+    /// the Log button on a study's prompt.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        completionHandler()
+        guard response.actionIdentifier == PromptNotification.logAction,
+              let studyID = PromptNotification.studyID(in: response.notification.request.content) else {
+            completionHandler()
+            return
+        }
+        Task {
+            await PromptManager.shared.log(studyID: studyID, canStopTimer: false)
+            completionHandler()
+        }
     }
 }

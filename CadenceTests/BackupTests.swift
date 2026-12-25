@@ -89,6 +89,10 @@ struct BackupTests {
         var draft = StudyDraft()
         draft.question = "How long do I read in bed?"
         draft.guess = "Not long"
+        draft.prompts = [StudyPrompt(trigger: .hours(PromptWindow(start: 22 * 60, end: 0))),
+                         StudyPrompt(trigger: .use(PromptUse(apps: Data([1, 2]), minutes: 20)), isSilent: true),
+                         StudyPrompt(trigger: .event(PromptEvent(minutes: 5, calendars: ["home"]))),
+                         StudyPrompt(trigger: .steps(8000), limits: PromptLimits(days: [2, 3]))]
         let study = StudyStore.start(draft, in: source.mainContext, now: day(2026, 12, 20, 10))
         StudyStore.startTimer(study, in: source.mainContext, now: day(2026, 12, 20, 22))
         StudyStore.stopTimer(study, in: source.mainContext, now: day(2026, 12, 20, 22, 25))
@@ -110,6 +114,12 @@ struct BackupTests {
         #expect(copy.kind == .timer)
         #expect(copy.checkTime == .morning)
         #expect(copy.guess == "Not long")
+        // Chosen apps and calendars mean nothing on another device, so
+        // they're asked for again.
+        #expect(copy.prompts.map(\.id) == study.prompts.map(\.id))
+        #expect(copy.prompts.map(\.isReady) == [true, false, false, true])
+        #expect(copy.prompts[3] == study.prompts[3])
+        #expect(copy.prompts[1].use?.minutes == 20)
         #expect(copy.checkedDays == [0])
         #expect(copy.timerStartedAt == day(2026, 12, 21, 22))
         #expect(copy.entries.map(\.duration) == [25 * 60])

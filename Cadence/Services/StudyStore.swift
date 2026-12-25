@@ -59,9 +59,45 @@ enum StudyStore {
     /// Blank text leaves the name or button as it was.
     static func edit(_ study: Study, name: String, buttonLabel: String, cue: String, in context: ModelContext) {
         func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
-        if !trimmed(name).isEmpty { study.name = trimmed(name) }
+        if !trimmed(name).isEmpty {
+            study.name = trimmed(name)
+            renameInPrompts(study, in: context)
+        }
         if !trimmed(buttonLabel).isEmpty { study.buttonLabel = trimmed(buttonLabel) }
         study.cue = trimmed(cue)
+        context.saveOrLog()
+    }
+
+    /// Prompts that follow this study's entries show its name.
+    private static func renameInPrompts(_ study: Study, in context: ModelContext) {
+        for other in (try? context.fetch(FetchDescriptor<Study>())) ?? [] {
+            let renamed = other.prompts.map { prompt in
+                guard case .logged(var followUp) = prompt.trigger, followUp.studyID == study.id else { return prompt }
+                var prompt = prompt
+                followUp.studyName = study.name
+                prompt.trigger = .logged(followUp)
+                return prompt
+            }
+            if renamed != other.prompts { other.prompts = renamed }
+        }
+    }
+
+    /// Adds a prompt, or replaces the one with the same id.
+    static func save(_ prompt: StudyPrompt, to study: Study, in context: ModelContext) {
+        let prompt = prompt.settled(isTimed: study.kind == .timer)
+        var prompts = study.prompts
+        if let index = prompts.firstIndex(where: { $0.id == prompt.id }) {
+            prompts[index] = prompt
+        } else {
+            guard prompts.count < StudyPrompt.mostPerStudy else { return }
+            prompts.append(prompt)
+        }
+        study.prompts = prompts
+        context.saveOrLog()
+    }
+
+    static func removePrompt(_ id: UUID, from study: Study, in context: ModelContext) {
+        study.prompts.removeAll { $0.id == id }
         context.saveOrLog()
     }
 
@@ -95,6 +131,19 @@ enum StudyStore {
             return nil
         }
         return add(StudyEntry(time: start, duration: duration), to: study, in: context)
+    }
+
+    /// Stores an entry a silent prompt left. Returns whether it's dealt with:
+    /// added, already there, or for a study that's gone.
+    static func store(_ silent: SilentEntry, in context: ModelContext) -> Bool {
+        guard let studies = try? context.fetch(FetchDescriptor<Study>()) else { return false }
+        guard let study = studies.first(where: { $0.id == silent.studyID }),
+              !study.entries.contains(where: { $0.id == silent.id }) else { return true }
+        let entry = StudyEntry(time: silent.time, duration: silent.duration, isAutomatic: true)
+        entry.id = silent.id
+        context.insert(entry)
+        entry.study = study
+        return context.saveOrLog()
     }
 
     static func remove(_ entry: StudyEntry, in context: ModelContext) {

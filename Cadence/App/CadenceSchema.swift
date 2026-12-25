@@ -33,7 +33,9 @@ enum CadenceSchema {
         let schema = Self.schema
         return try ModelContainer(
             for: schema,
-            configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)]
+            // Kept out of the folder shared with the extensions: they don't read it,
+            // and iOS closes apps that hold a database lock there while suspended.
+            configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory, groupContainer: .none)]
         )
     }
 }

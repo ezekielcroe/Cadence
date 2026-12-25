@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		FEAD000130A000000000000A /* CadenceWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FEAD000130A0000000000004 /* CadenceWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FEAD000130A0000000000017 /* CadenceUseMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FEAD000130A0000000000011 /* CadenceUseMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		FE225BFF3098DE4700348874 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -14,11 +19,42 @@
 			remoteGlobalIDString = FE67967E2F2B8FF200A9BBBA;
 			remoteInfo = Cadence;
 		};
+		FEAD000130A000000000000B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FE6796772F2B8FF200A9BBBA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FEAD000130A0000000000003;
+			remoteInfo = CadenceWidgets;
+		};
+		FEAD000130A0000000000018 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FE6796772F2B8FF200A9BBBA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FEAD000130A0000000000010;
+			remoteInfo = CadenceUseMonitor;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FEAD000130A000000000001D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FEAD000130A000000000000A /* CadenceWidgets.appex in Embed Foundation Extensions */,
+				FEAD000130A0000000000017 /* CadenceUseMonitor.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		FE225BFB3098DE4700348874 /* CadenceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CadenceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FE67967F2F2B8FF200A9BBBA /* Cadence.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cadence.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FEAD000130A0000000000004 /* CadenceWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CadenceWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FEAD000130A0000000000011 /* CadenceUseMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CadenceUseMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -28,6 +64,20 @@
 				Info.plist,
 			);
 			target = FE67967E2F2B8FF200A9BBBA /* Cadence */;
+		};
+		FEAD000130A0000000000009 /* Exceptions for "CadenceWidgets" folder in "CadenceWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = FEAD000130A0000000000003 /* CadenceWidgets */;
+		};
+		FEAD000130A0000000000016 /* Exceptions for "CadenceUseMonitor" folder in "CadenceUseMonitor" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = FEAD000130A0000000000010 /* CadenceUseMonitor */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -43,6 +93,32 @@
 				FE83FF352F2F49F200292519 /* Exceptions for "Cadence" folder in "Cadence" target */,
 			);
 			path = Cadence;
+			sourceTree = "<group>";
+		};
+		FEAD000130A0000000000001 /* PromptRules */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PromptRules;
+			sourceTree = "<group>";
+		};
+		FEAD000130A0000000000002 /* PromptIsland */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PromptIsland;
+			sourceTree = "<group>";
+		};
+		FEAD000130A0000000000008 /* CadenceWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				FEAD000130A0000000000009 /* Exceptions for "CadenceWidgets" folder in "CadenceWidgets" target */,
+			);
+			path = CadenceWidgets;
+			sourceTree = "<group>";
+		};
+		FEAD000130A0000000000015 /* CadenceUseMonitor */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				FEAD000130A0000000000016 /* Exceptions for "CadenceUseMonitor" folder in "CadenceUseMonitor" target */,
+			);
+			path = CadenceUseMonitor;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -62,6 +138,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FEAD000130A0000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FEAD000130A0000000000013 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -69,6 +159,10 @@
 			isa = PBXGroup;
 			children = (
 				FE6796812F2B8FF200A9BBBA /* Cadence */,
+				FEAD000130A0000000000001 /* PromptRules */,
+				FEAD000130A0000000000002 /* PromptIsland */,
+				FEAD000130A0000000000008 /* CadenceWidgets */,
+				FEAD000130A0000000000015 /* CadenceUseMonitor */,
 				FE225BFC3098DE4700348874 /* CadenceTests */,
 				FE6796802F2B8FF200A9BBBA /* Products */,
 			);
@@ -79,6 +173,8 @@
 			children = (
 				FE67967F2F2B8FF200A9BBBA /* Cadence.app */,
 				FE225BFB3098DE4700348874 /* CadenceTests.xctest */,
+				FEAD000130A0000000000004 /* CadenceWidgets.appex */,
+				FEAD000130A0000000000011 /* CadenceUseMonitor.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -116,13 +212,18 @@
 				FE67967B2F2B8FF200A9BBBA /* Sources */,
 				FE67967C2F2B8FF200A9BBBA /* Frameworks */,
 				FE67967D2F2B8FF200A9BBBA /* Resources */,
+				FEAD000130A000000000001D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				FEAD000130A000000000000C /* PBXTargetDependency */,
+				FEAD000130A0000000000019 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				FE6796812F2B8FF200A9BBBA /* Cadence */,
+				FEAD000130A0000000000001 /* PromptRules */,
+				FEAD000130A0000000000002 /* PromptIsland */,
 			);
 			name = Cadence;
 			packageProductDependencies = (
@@ -130,6 +231,52 @@
 			productName = Cadence;
 			productReference = FE67967F2F2B8FF200A9BBBA /* Cadence.app */;
 			productType = "com.apple.product-type.application";
+		};
+		FEAD000130A0000000000003 /* CadenceWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FEAD000130A000000000000D /* Build configuration list for PBXNativeTarget "CadenceWidgets" */;
+			buildPhases = (
+				FEAD000130A0000000000005 /* Sources */,
+				FEAD000130A0000000000006 /* Frameworks */,
+				FEAD000130A0000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FEAD000130A0000000000008 /* CadenceWidgets */,
+				FEAD000130A0000000000002 /* PromptIsland */,
+			);
+			name = CadenceWidgets;
+			packageProductDependencies = (
+			);
+			productName = CadenceWidgets;
+			productReference = FEAD000130A0000000000004 /* CadenceWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FEAD000130A0000000000010 /* CadenceUseMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FEAD000130A000000000001A /* Build configuration list for PBXNativeTarget "CadenceUseMonitor" */;
+			buildPhases = (
+				FEAD000130A0000000000012 /* Sources */,
+				FEAD000130A0000000000013 /* Frameworks */,
+				FEAD000130A0000000000014 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FEAD000130A0000000000015 /* CadenceUseMonitor */,
+				FEAD000130A0000000000001 /* PromptRules */,
+			);
+			name = CadenceUseMonitor;
+			packageProductDependencies = (
+			);
+			productName = CadenceUseMonitor;
+			productReference = FEAD000130A0000000000011 /* CadenceUseMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -167,6 +314,8 @@
 			targets = (
 				FE67967E2F2B8FF200A9BBBA /* Cadence */,
 				FE225BFA3098DE4700348874 /* CadenceTests */,
+				FEAD000130A0000000000003 /* CadenceWidgets */,
+				FEAD000130A0000000000010 /* CadenceUseMonitor */,
 			);
 		};
 /* End PBXProject section */
@@ -180,6 +329,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		FE67967D2F2B8FF200A9BBBA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FEAD000130A0000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FEAD000130A0000000000014 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -203,6 +366,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FEAD000130A0000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FEAD000130A0000000000012 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -210,6 +387,16 @@
 			isa = PBXTargetDependency;
 			target = FE67967E2F2B8FF200A9BBBA /* Cadence */;
 			targetProxy = FE225BFF3098DE4700348874 /* PBXContainerItemProxy */;
+		};
+		FEAD000130A000000000000C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FEAD000130A0000000000003 /* CadenceWidgets */;
+			targetProxy = FEAD000130A000000000000B /* PBXContainerItemProxy */;
+		};
+		FEAD000130A0000000000019 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FEAD000130A0000000000010 /* CadenceUseMonitor */;
+			targetProxy = FEAD000130A0000000000018 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -397,7 +584,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Cadence/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -436,7 +623,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Cadence/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
 				INFOPLIST_KEY_LSApplicationCategoryType = "";
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -455,6 +642,122 @@
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FEAD000130A000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y77PNP57U;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CadenceWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.5;
+				PRODUCT_BUNDLE_IDENTIFIER = GeekyZeke.Cadence.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FEAD000130A000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y77PNP57U;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CadenceWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.5;
+				PRODUCT_BUNDLE_IDENTIFIER = GeekyZeke.Cadence.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FEAD000130A000000000001B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CadenceUseMonitor/CadenceUseMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y77PNP57U;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CadenceUseMonitor/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.5;
+				PRODUCT_BUNDLE_IDENTIFIER = GeekyZeke.Cadence.UseMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FEAD000130A000000000001C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CadenceUseMonitor/CadenceUseMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9Y77PNP57U;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = CadenceUseMonitor/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cadence;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.5;
+				PRODUCT_BUNDLE_IDENTIFIER = GeekyZeke.Cadence.UseMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -488,6 +791,24 @@
 			buildConfigurations = (
 				FE67968D2F2B8FF300A9BBBA /* Debug */,
 				FE67968E2F2B8FF300A9BBBA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FEAD000130A000000000000D /* Build configuration list for PBXNativeTarget "CadenceWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FEAD000130A000000000000E /* Debug */,
+				FEAD000130A000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FEAD000130A000000000001A /* Build configuration list for PBXNativeTarget "CadenceUseMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FEAD000130A000000000001B /* Debug */,
+				FEAD000130A000000000001C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

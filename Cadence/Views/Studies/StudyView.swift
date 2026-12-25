@@ -42,6 +42,7 @@ struct StudyView: View {
                 StudyFactList(facts: progress.facts(cue: study.cue, guess: study.guess,
                                                     buttonLabel: study.buttonLabel, earlier: earlier),
                               entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
+                if !progress.isFinished { StudyPromptsPanel(study: study) }
                 if progress.isFinished {
                     StudyNextSteps(
                         canStart: StudyStore.running(studies).count < StudyStore.maximumRunning,
@@ -270,8 +271,10 @@ private struct StudyEntryRow: View {
         HStack {
             VStack(alignment: .leading) {
                 Text(entry.time, format: .dateTime.hour().minute())
-                if entry.addedLater {
-                    Text("Added at the check").font(.caption).foregroundStyle(.secondary)
+                if entry.addedLater || entry.isAutomatic {
+                    Text(entry.addedLater ? "Added at the check" : "Logged by a prompt")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             Spacer()

@@ -8,6 +8,7 @@ struct CadenceApp: App {
     let modelContainer: ModelContainer
     
     @AppStorage("appTheme") private var appTheme: AppTheme = .system
+    @Environment(\.scenePhase) private var scenePhase
     
     init() {
         do {
@@ -24,6 +25,7 @@ struct CadenceApp: App {
             // (turning on a reminder, starting a timer with a goal).
             UNUserNotificationCenter.current().delegate = notificationDelegate
             JournalNotificationManager.shared.rescheduleAll()
+            PromptManager.shared.start(with: modelContainer)
             
         } catch {
             fatalError("Could not initialize ModelContainer: \(error)")
@@ -35,6 +37,14 @@ struct CadenceApp: App {
             ContentView()
                 .modelContainer(modelContainer)
                 .preferredColorScheme(appTheme.colorScheme)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { PromptManager.shared.opened() }
+            if phase == .background { PromptRefresh.schedule() }
+        }
+        .backgroundTask(.appRefresh(PromptRefresh.identifier)) {
+            await PromptRefresh.schedule()
+            await PromptManager.shared.refresh()
         }
     }
     

@@ -26,6 +26,7 @@ struct StudyProgress: Equatable {
         let minutes: Int
         let duration: TimeInterval?
         let addedLater: Bool
+        let isAutomatic: Bool
     }
 
     struct Day: Identifiable, Equatable {
@@ -79,7 +80,7 @@ struct StudyProgress: Equatable {
         self.days = (0...last).map { index in
             let entries = (byDay[index] ?? []).map {
                 Entry(id: $0.id, time: $0.time, minutes: days.minutes(of: $0.time),
-                      duration: $0.duration, addedLater: $0.addedLater)
+                      duration: $0.duration, addedLater: $0.addedLater, isAutomatic: $0.isAutomatic)
             }
             let state: DayState
             if !entries.isEmpty                        { state = .logged }
