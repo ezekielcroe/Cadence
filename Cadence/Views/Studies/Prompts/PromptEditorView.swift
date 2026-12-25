@@ -79,6 +79,7 @@ private struct PromptForm: View {
     let onDelete: (() -> Void)?
 
     @Query private var studies: [Study]
+    @State private var isConfirmingDelete = false
 
     var body: some View {
         Form {
@@ -90,14 +91,22 @@ private struct PromptForm: View {
                     PromptProblemRow(problem: problem, trigger: prompt.trigger, access: access)
                 }
             } footer: {
-                if let note = prompt.trigger.kind.note { Text(note) }
+                if let note = prompt.trigger.kind.note { Text(note).foregroundStyle(.inkSoft) }
             }
             PromptLimitsSection(prompt: $prompt, access: access)
             PromptResponseSection(prompt: $prompt, isTimed: isTimed)
             if let onDelete {
-                Section { Button("Delete prompt", role: .destructive, action: onDelete) }
+                Section {
+                    Button("Delete prompt", role: .destructive) { isConfirmingDelete = true }
+                        .confirmationDialog("Delete this prompt?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+                            Button("Delete prompt", role: .destructive, action: onDelete)
+                        } message: {
+                            Text("Entries it has already logged are kept.")
+                        }
+                }
             }
         }
+        .paper()
         .navigationTitle(prompt.trigger.kind.title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await access.request(for: prompt.trigger) }
@@ -146,7 +155,8 @@ private struct PromptResponseSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(explanation)
-                if let limit { Text(limit) }
+                    .foregroundStyle(.inkSoft)
+                if let limit { Text(limit).foregroundStyle(.inkSoft) }
             }
         }
     }
@@ -164,7 +174,7 @@ private struct PromptProblemRow: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(problem.text, systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Color.amber)
             switch problem.remedy {
             case .ask:      Button("Allow access") { Task { await access.request(for: trigger) } }
             case .settings: Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }

@@ -13,11 +13,13 @@ struct PromptLimitsSection: View {
     let access: PromptAccess
 
     var body: some View {
-        Section("Only on these days") {
+        Section {
             PromptDaysField(days: $prompt.limits.days)
+        } header: {
+            SectionTitle("Only on these days")
         }
         if !prompt.trigger.hasOwnTime || prompt.trigger.canBeLimitedToPlace {
-            Section("Only when") {
+            Section {
                 if !prompt.trigger.hasOwnTime {
                     Toggle("It’s between certain hours", isOn: isOn(\.hours, start: PromptWindow(start: 9 * 60, end: 21 * 60)))
                     if let hours = Binding($prompt.limits.hours) { PromptHoursFields(hours: hours) }
@@ -31,6 +33,8 @@ struct PromptLimitsSection: View {
                         PromptPlaceFields(place: place, isLimit: true)
                     }
                 }
+            } header: {
+                SectionTitle("Only when")
             }
         }
     }

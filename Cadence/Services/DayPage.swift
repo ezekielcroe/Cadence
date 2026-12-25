@@ -182,7 +182,7 @@ enum DaySummaryText {
         var parts: [String] = []
 
         if tracked >= 60 {
-            parts.append("\(tracked.formattedDuration) logged")
+            parts.append("\(tracked.briefDuration) logged")
 
             let ranked = activityDurations
                 .filter { $0.value > 0 }

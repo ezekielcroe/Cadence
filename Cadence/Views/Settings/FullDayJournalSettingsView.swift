@@ -19,9 +19,10 @@ struct FullDayJournalSettingsView: View {
                     Label("Activity Sets", systemImage: "square.grid.2x2")
                 }
             } header: {
-                Text("Activities")
+                SectionTitle("Activities")
             } footer: {
                 Text("Create activity sets (e.g. Work, Personal) and assign activities to each. Activities can belong to multiple sets and carry a goal direction (Keep High, Keep Low, Neutral).")
+                    .foregroundStyle(.inkSoft)
             }
 
             AccountabilitySection()
@@ -39,11 +40,14 @@ struct FullDayJournalSettingsView: View {
                     Label("Timer & Display", systemImage: "timer")
                 }
             } header: {
-                Text("Reminders and timer")
+                SectionTitle("Reminders and timer")
             } footer: {
                 Text("Timers keep running while Cadence is in the background or closed. One with a goal stops when it gets there.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .labelStyle(WarmIconLabelStyle())
+        .paper()
         .navigationTitle("Full-Day Journal")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -63,12 +67,14 @@ private struct AccountabilitySection: View {
                 Label("Accountable Hours", systemImage: "clock.badge.checkmark")
             }
         } header: {
-            Text("Accountability")
+            SectionTitle("Accountability")
         } footer: {
             if accountable {
                 Text("Unlogged time within your accountable hours (\(TrackingWindow.current.displayString)) is marked in the full-day journal and counted in each day's header. Insights adds unaccounted time, a focus score and good/bad colours for your goals.")
+                    .foregroundStyle(.inkSoft)
             } else {
                 Text("Blank time stays quiet: no counts, no unaccounted totals, no red or green. The Journal's Ledger view always shows blank time so you can fill it in. Turn this on for work-style accountability.")
+                    .foregroundStyle(.inkSoft)
             }
         }
     }
@@ -93,9 +99,10 @@ private struct LongSpansSection: View {
                 }
             }
         } header: {
-            Text("Logging")
+            SectionTitle("Logging")
         } footer: {
             Text("Logging a stretch longer than this asks you to check where it starts first, so a forgotten morning doesn't become one huge entry.")
+                .foregroundStyle(.inkSoft)
         }
     }
 }

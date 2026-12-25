@@ -15,6 +15,7 @@ struct PromptLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: PromptAttributes.self) { context in
             PromptLockScreenView(attributes: context.attributes, state: context.state, isOver: context.isStale)
+                .fontDesign(.rounded)
         } dynamicIsland: { context in
             let attributes = context.attributes, state = context.state
             return DynamicIsland {
@@ -23,6 +24,7 @@ struct PromptLiveActivity: Widget {
                         .padding(.leading, 6)
                         // Beside the camera there's room for a short name only.
                         .dynamicIsland(verticalPlacement: .belowIfTooWide)
+                        .fontDesign(.rounded)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     ClosePromptButton(promptID: attributes.promptID)
@@ -30,11 +32,13 @@ struct PromptLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     PromptButtons(attributes: attributes, state: state, isOver: context.isStale)
                         .padding(.top, 4)
+                        .fontDesign(.rounded)
                 }
             } compactLeading: {
                 PromptMark(colorIndex: attributes.colorIndex)
             } compactTrailing: {
                 PromptTally(state: state)
+                    .fontDesign(.rounded)
             } minimal: {
                 PromptMark(colorIndex: attributes.colorIndex)
             }
@@ -140,7 +144,7 @@ private struct ClosePromptButton: View {
     var body: some View {
         Button(intent: ClosePromptIntent(promptID: promptID)) {
             Image(systemName: "xmark")
-                .font(.footnote.weight(.bold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: 32, height: 32)
                 .background(.fill.tertiary, in: .circle)

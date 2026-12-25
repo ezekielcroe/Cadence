@@ -33,13 +33,14 @@ struct NewStudyView: View {
                         .accessibilityLabel("Your question")
                 } header: {
                     Text(draft.isChange ? "What will you change?" : "What do you want to find out?")
-                        .font(.title2.bold())
-                        .foregroundStyle(Color.primary)
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(Color.ink)
                         .textCase(nil)
                         .padding(.bottom, 4)
                 } footer: {
                     if let study = comparedStudy {
                         Text("This will be compared with \(study.name): \(StudyProgress(study).sampleText).")
+                            .foregroundStyle(.inkSoft)
                     }
                 }
 
@@ -55,6 +56,7 @@ struct NewStudyView: View {
                     StudyExamplesSection { draft = $0 }
                 }
             }
+            .paper()
             .scrollDismissesKeyboard(.interactively)
             .task { await access.refresh() }
             .sheet(item: $editingPrompt) { edit in
@@ -74,11 +76,11 @@ struct NewStudyView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button("Start study", action: start)
-                    .buttonStyle(StudyButtonStyle(color: .blue))
+                    .buttonStyle(StudyButtonStyle(color: .action))
                     .disabled(!draft.isReady)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
-                    .background(.bar)
+                    .background(Color.canvas)
             }
         }
     }
@@ -102,11 +104,29 @@ private struct StudyExamplesSection: View {
     let onPick: (StudyDraft) -> Void
 
     var body: some View {
-        Section("Or start from an example") {
-            ForEach(StudyDraft.examples) { example in
-                Button(example.question) { onPick(example) }
-                    .foregroundStyle(.primary)
+        Section {
+            ForEach(StudyDraft.examples.indices, id: \.self) { index in
+                Button { onPick(StudyDraft.examples[index]) } label: {
+                    StudyExampleLabel(example: StudyDraft.examples[index], colorIndex: index)
+                }
+                .foregroundStyle(Color.ink)
             }
+        } header: {
+            SectionTitle("Or start from an example")
+        }
+    }
+}
+
+/// An example question with its picture.
+struct StudyExampleLabel: View {
+    let example: StudyDraft
+    let colorIndex: Int
+
+    var body: some View {
+        HStack(spacing: 12) {
+            StudyEmblem(symbol: example.symbol, colorIndex: colorIndex)
+            Text(example.question)
+                .multilineTextAlignment(.leading)
         }
     }
 }
@@ -120,8 +140,9 @@ private struct StudyPreviewSection: View {
         let study = draft.makeStudy(colorIndex: colorIndex)
         let progress = StudyProgress(study)
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                StudyCardHeader(name: study.name, place: progress.placeText)
+            VStack(alignment: .leading, spacing: 12) {
+                StudyCardHeader(name: study.name, place: progress.placeText,
+                                symbol: draft.symbol, colorIndex: colorIndex)
                 StudyStrip(progress: progress, colorIndex: colorIndex)
                 Button {} label: { StudyButtonLabel(text: study.buttonLabel, timerStartedAt: nil) }
                     .buttonStyle(StudyButtonStyle(color: StudyPalette.button(colorIndex)))
@@ -131,9 +152,10 @@ private struct StudyPreviewSection: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Card on Today: \(study.name), button \(study.buttonLabel)")
         } header: {
-            Text("On Today")
+            SectionTitle("On Today")
         } footer: {
             Text(summary(progress))
+                .foregroundStyle(.inkSoft)
         }
     }
 

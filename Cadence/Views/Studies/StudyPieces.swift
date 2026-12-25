@@ -12,29 +12,42 @@ struct StudyRoute: Hashable {
     let studyID: UUID
 }
 
-extension View {
-    /// The white (or dark grey) panel everything on a study screen sits in.
-    func studyPanel(padding: CGFloat = 16) -> some View {
-        self
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 22, style: .continuous))
+/// A study's picture on a tile of its colour.
+struct StudyEmblem: View {
+    let symbol: String
+    let colorIndex: Int
+    @ScaledMetric(relativeTo: .headline) private var scaled = 40.0
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let color = StudyPalette.mark(colorIndex, in: scheme)
+        // Grows with the text, but leaves the words most of the row.
+        let size = min(scaled, 52)
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.45, weight: .medium))
+            .foregroundStyle(color)
+            .frame(width: size, height: size)
+            .background(color.opacity(0.14), in: .rect(cornerRadius: size * 0.3, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
 struct StudyButtonStyle: ButtonStyle {
+    /// Leave it out for a quieter button.
     var color: Color?
+    /// As wide as its words, for the end of a row.
+    var isCompact = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.semibold))
+            .font(isCompact ? .subheadline.weight(.semibold) : .body.weight(.semibold))
             .multilineTextAlignment(.center)
-            .foregroundStyle(color == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(color ?? Color(.tertiarySystemFill), in: .capsule)
+            .foregroundStyle(color == nil ? Color.ink : .white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: isCompact ? nil : .infinity, minHeight: isCompact ? 44 : 50)
+            .background(color ?? .well, in: .capsule)
             .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
             .contentShape(.capsule)
     }
@@ -53,7 +66,7 @@ struct StudyStrip: View {
                               isCurrent: !progress.isFinished && day.index == progress.place - 1)
             }
         }
-        .frame(height: 42)
+        .frame(height: 50)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(StudyText.entries(progress.entryCount)) in \(StudyText.quantity(progress.place, progress.unit))")
     }
@@ -85,14 +98,30 @@ private struct StudyStripDay: View {
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity)
-        .background(isCurrent ? Color(.tertiarySystemFill) : .clear, in: .rect(cornerRadius: 7))
+        .background {
+            Capsule()
+                .fill(fill)
+                .strokeBorder(isCurrent ? StudyPalette.mark(colorIndex, in: scheme) : .clear, lineWidth: 1.5)
+                .padding(.horizontal, 2)
+                .frame(maxWidth: 30)
+        }
+    }
+
+    /// Days that have been are filled in; a day with entries takes the
+    /// study's colour.
+    private var fill: Color {
+        switch day.state {
+        case .logged:           StudyPalette.mark(colorIndex, in: scheme).opacity(0.12)
+        case .none, .unchecked: .well
+        case .open, .upcoming:  .clear
+        }
     }
 
     @ViewBuilder
     private func mark(for entry: StudyProgress.Entry) -> some View {
         if kind == .timer {
             let color = StudyPalette.mark(colorIndex, in: scheme)
-            let height = min(34, max(5, (entry.duration ?? 0) / 60 * 0.6))
+            let height = min(38, max(5, (entry.duration ?? 0) / 60 * 0.6))
             RoundedRectangle(cornerRadius: 3)
                 .fill(color.opacity(entry.addedLater ? 0.2 : 1))
                 .strokeBorder(color, lineWidth: 1.5)
@@ -118,13 +147,13 @@ struct StudyStripMark: View {
             Circle()
                 .fill(meaning == .addedLater ? .clear : color)
                 .strokeBorder(color, lineWidth: 1.8)
-                .frame(width: 7, height: 7)
+                .frame(width: 8, height: 8)
         case .quiet:
-            Capsule().fill(.secondary).frame(width: 9, height: 2)
+            Capsule().fill(.inkSoft).frame(width: 8, height: 2)
         case .unchecked:
-            Capsule().strokeBorder(.tertiary, lineWidth: 1).frame(width: 9, height: 4)
+            Capsule().strokeBorder(.inkSoft, lineWidth: 1).frame(width: 8, height: 5)
         case .upcoming:
-            Circle().fill(.quaternary).frame(width: 4, height: 4)
+            Circle().fill(Color.inkFaint.opacity(0.45)).frame(width: 4, height: 4)
         }
     }
 }

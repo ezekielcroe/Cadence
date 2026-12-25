@@ -50,11 +50,12 @@ struct ShortcutsGuideView: View {
                     Label(example.text, systemImage: example.symbol)
                 }
             } header: {
-                Text("What Shortcuts can notice")
+                SectionTitle("What Shortcuts can notice")
             } footer: {
                 Text("These are set up in Apple’s Shortcuts app and don’t show in Cadence’s list of prompts.")
+                    .foregroundStyle(.inkSoft)
             }
-            Section("Setting one up") {
+            Section {
                 ForEach(Self.steps.indices, id: \.self) { index in
                     Label {
                         Text(Self.steps[index])
@@ -62,13 +63,17 @@ struct ShortcutsGuideView: View {
                         Image(systemName: "\(index + 1).circle.fill")
                     }
                 }
+            } header: {
+                SectionTitle("Setting one up")
             }
             Section {
                 Button("Open Shortcuts") { openURL(URL(string: "shortcuts://")!) }
             } footer: {
                 Text("Studies that time how long something lasts can start their timer with one automation and stop it with another. Choose which under **Timer** in Log in a Study.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .navigationTitle("With Shortcuts")
         .navigationBarTitleDisplayMode(.inline)
     }

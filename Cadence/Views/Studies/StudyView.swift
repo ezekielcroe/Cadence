@@ -34,9 +34,9 @@ struct StudyView: View {
             .map { (name: $0.name, progress: StudyProgress($0)) }
 
         return ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 StudyReport(question: study.question, finding: progress.finding(comparedWith: earlier?.progress),
-                            progress: progress, colorIndex: study.colorIndex,
+                            progress: progress, symbol: study.symbol, colorIndex: study.colorIndex,
                             facts: progress.facts(cue: study.cue, guess: study.guess,
                                                   buttonLabel: study.buttonLabel, earlier: earlier),
                             entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
@@ -53,7 +53,7 @@ struct StudyView: View {
             .padding()
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.systemGroupedBackground))
+        .paper()
         .navigationTitle(progress.isFinished ? dateRange(progress) : progress.placeText)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -101,11 +101,12 @@ private struct StudyNextSteps: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What next?")
-                .font(.title3.bold())
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.ink)
                 .accessibilityAddTraits(.isHeader)
             Group {
                 Button("Try a change", action: onChange)
-                    .buttonStyle(StudyButtonStyle(color: .blue))
+                    .buttonStyle(StudyButtonStyle(color: .action))
                 Button("Run it again", action: onRepeat)
                     .buttonStyle(StudyButtonStyle())
             }
@@ -113,7 +114,7 @@ private struct StudyNextSteps: View {
             if !canStart {
                 Text(StudyText.allRunning)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
         }
         .padding(.top, 8)
@@ -143,18 +144,20 @@ private struct StudyEditView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Name on Today") { TextField("Name", text: $name) }
-                Section("Words on the button") { TextField("Log it", text: $button) }
+                Section { TextField("Name", text: $name) } header: { SectionTitle("Name on Today") }
+                Section { TextField("Log it", text: $button) } header: { SectionTitle("Words on the button") }
                 Section {
                     LabeledContent("When I…") {
                         TextField("open a snack", text: $cue).multilineTextAlignment(.trailing)
                     }
                 } header: {
-                    Text("Your cue")
+                    SectionTitle("Your cue")
                 } footer: {
                     Text("Something you’ll notice yourself doing, as a reminder to log.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
+            .paper()
             .navigationTitle("Edit Study")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -194,6 +197,7 @@ struct StudyEntriesView: View {
                 }
             }
         }
+        .paper()
         .overlay {
             if days.isEmpty { ContentUnavailableView("No entries", systemImage: "circle.dotted") }
         }
@@ -220,12 +224,12 @@ private struct StudyEntryRow: View {
                 if entry.addedLater || entry.isAutomatic {
                     Text(entry.addedLater ? "Added at the check" : "Logged by a prompt")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             }
             Spacer()
             if let duration = entry.duration {
-                Text(StudyText.duration(duration)).foregroundStyle(.secondary)
+                Text(StudyText.duration(duration)).foregroundStyle(.inkSoft)
             }
         }
     }

@@ -58,14 +58,48 @@ enum DayLabel {
 private struct TimeGutter: View {
     let date: Date
     var muted = false
+    @ScaledMetric(relativeTo: .caption) private var width = 64.0
 
     var body: some View {
         Text(date.formatted(DayLabel.time))
             .font(.caption)
             .monospacedDigit()
-            .foregroundStyle(muted ? .quaternary : .secondary)
-            .frame(width: 52, alignment: .trailing)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(muted ? Color.inkFaint : .inkSoft)
+            .frame(width: width, alignment: .trailing)
             .padding(.top, 2)
+    }
+}
+
+/// The time, the rail and the row's own content side by side. At the
+/// largest text sizes the time goes above, so names keep their width.
+private struct TimedRow<Rail: View, Content: View>: View {
+    let time: Date
+    var muted = false
+    @ViewBuilder let rail: Rail
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            HStack(alignment: .top, spacing: 0) {
+                rail
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(time.formatted(DayLabel.time))
+                        .font(.caption)
+                        .foregroundStyle(muted ? Color.inkFaint : .inkSoft)
+                    content
+                }
+            }
+            .padding(.leading, 8)
+        } else {
+            HStack(alignment: .top, spacing: 0) {
+                TimeGutter(date: time, muted: muted)
+                rail
+                content
+            }
+        }
     }
 }
 
@@ -73,9 +107,9 @@ private struct ColorRail: View {
     let hex: String
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 1.5)
+        Capsule()
             .fill(Color(hex: hex))
-            .frame(width: 3)
+            .frame(width: 4)
             .padding(.horizontal, 8)
     }
 }
@@ -84,9 +118,10 @@ private struct DashedRail: View {
     var body: some View {
         Rectangle()
             .stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            .foregroundStyle(.secondary.opacity(0.25))
+            .foregroundStyle(Color.inkSoft.opacity(0.35))
             .frame(width: 1)
-            .padding(.horizontal, 9)
+            // As wide as ColorRail in all, so the text lines up.
+            .padding(.horizontal, 9.5)
     }
 }
 
@@ -102,29 +137,28 @@ struct DiaryEntryRow: View {
     var onDelete: (() -> Void)? = nil
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            TimeGutter(date: entry.clip.start)
+        TimedRow(time: entry.clip.start) {
             ColorRail(hex: entry.block.activityColor)
-
+        } content: {
             VStack(alignment: .leading, spacing: 6) {
                 Button(action: onOpen) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(entry.block.activityName)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Color.ink)
                         if entry.isRunning {
                             Text("running")
                                 .font(.caption)
-                                .foregroundStyle(.green)
+                                .foregroundStyle(Color.leaf)
                         }
                         Spacer(minLength: 8)
-                        Text(entry.duration.formattedDuration)
+                        Text(entry.duration.briefDuration)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                             .monospacedDigit()
                         Image(systemName: "chevron.right")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .font(.caption)
+                            .foregroundStyle(.inkFaint)
                     }
                     .contentShape(Rectangle())
                 }
@@ -132,15 +166,15 @@ struct DiaryEntryRow: View {
 
                 if entry.startsBeforeDay {
                     Text("Continues from the day before")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .font(.caption)
+                        .foregroundStyle(.inkFaint)
                 }
 
                 ForEach(entry.notes) { note in
                     Button { onEditNote(note) } label: {
                         Text(note.text)
                             .font(.subheadline)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.ink)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -151,15 +185,19 @@ struct DiaryEntryRow: View {
                 }
 
                 Button(action: onAddNote) {
-                    Label(entry.notes.isEmpty ? "Add a note" : "Add another", systemImage: "plus")
+                    // A Label would leave the wide gap that lists give icons.
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus")
+                        Text(entry.notes.isEmpty ? "Add a note" : "Add another")
+                    }
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .buttonStyle(.plain)
             }
             .padding(.trailing, 4)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .contentShape(Rectangle())
         .contextMenu {
             Button(action: onOpen) { Label("Open Entry", systemImage: "doc.text") }
@@ -185,47 +223,48 @@ struct LedgerEntryRow: View {
         HStack(alignment: .top, spacing: 0) {
             if isSelecting {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.accent : Color.inkSoft)
                     .opacity(entry.isRunning ? 0.3 : 1)
                     .padding(.leading, 8)
                     .padding(.top, 1)
             }
-            TimeGutter(date: entry.clip.start)
-            ColorRail(hex: entry.block.activityColor)
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(entry.block.activityName)
-                        .font(.subheadline.weight(.medium))
-                    if !entry.notes.isEmpty {
-                        Label("\(entry.notes.count)", systemImage: "text.bubble")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .labelStyle(.titleAndIcon)
-                    }
-                    if entry.isRunning {
-                        Text("running").font(.caption2).foregroundStyle(.green)
-                    }
-                    Spacer()
-                    Text(entry.duration.formattedDuration)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                let tags = entry.tags
-                if !tags.isEmpty {
-                    HStack(spacing: 4) {
-                        ForEach(tags.prefix(4), id: \.self) { tag in
-                            Text("#\(tag)").font(.caption2).foregroundStyle(.blue.opacity(0.7))
+            TimedRow(time: entry.clip.start) {
+                ColorRail(hex: entry.block.activityColor)
+            } content: {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(entry.block.activityName)
+                            .font(.subheadline.weight(.medium))
+                        if !entry.notes.isEmpty {
+                            Label("\(entry.notes.count)", systemImage: "text.bubble")
+                                .font(.caption)
+                                .foregroundStyle(.inkSoft)
+                                .labelStyle(.titleAndIcon)
                         }
-                        if tags.count > 4 {
-                            Text("+\(tags.count - 4)").font(.caption2).foregroundStyle(.tertiary)
+                        if entry.isRunning {
+                            Text("running").font(.caption).foregroundStyle(Color.leaf)
+                        }
+                        Spacer()
+                        Text(entry.duration.briefDuration)
+                            .font(.caption)
+                            .foregroundStyle(.inkSoft)
+                            .monospacedDigit()
+                    }
+                    let tags = entry.tags
+                    if !tags.isEmpty {
+                        HStack(spacing: 4) {
+                            ForEach(tags.prefix(4), id: \.self) { tag in
+                                Text("#\(tag)").font(.caption).foregroundStyle(.inkSoft)
+                            }
+                            if tags.count > 4 {
+                                Text("+\(tags.count - 4)").font(.caption).foregroundStyle(.inkFaint)
+                            }
                         }
                     }
                 }
             }
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
     }
 }
@@ -240,22 +279,22 @@ struct BlankTimeRow: View {
     let onFill: () -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
-            TimeGutter(date: gap.start, muted: true)
+        TimedRow(time: gap.start, muted: true) {
             DashedRail()
+        } content: {
             HStack(spacing: 6) {
                 if emphasised {
-                    Text("\(gap.duration.formattedDuration) unlogged")
+                    Text("\(gap.duration.briefDuration) unlogged")
                         .font(.caption)
-                        .foregroundStyle(.orange.opacity(0.85))
+                        .foregroundStyle(Color.amber)
                     Spacer()
                     Text("Fill")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.amber)
                 } else {
-                    Text(gap.duration.formattedDuration)
+                    Text(gap.duration.briefDuration)
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.inkFaint)
                     Spacer()
                 }
             }
@@ -277,7 +316,7 @@ enum BookendKind {
 
     var icon: String { self == .intention ? "sun.horizon.fill" : "moon.stars.fill" }
     var emptyIcon: String { self == .intention ? "sun.horizon" : "moon.stars" }
-    var tint: Color { self == .intention ? .orange : .indigo }
+    var tint: Color { self == .intention ? .amber : .dusk }
     var label: String { self == .intention ? "Intention" : "Reflection" }
 }
 
@@ -288,32 +327,36 @@ struct BookendRow: View {
     var placeholder: String? = nil
     var compact = false
     let onTap: () -> Void
+    /// As wide as the times on the rows it sits among.
+    @ScaledMetric(relativeTo: .caption) private var gutter = 64.0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var hasText: Bool { !(text ?? "").isEmpty }
 
     var body: some View {
         Button(action: onTap) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 20) {
                 Image(systemName: hasText ? kind.icon : kind.emptyIcon)
-                    .foregroundStyle(kind.tint.opacity(hasText ? 0.8 : 0.4))
+                    .foregroundStyle(kind.tint.opacity(hasText ? 1 : 0.6))
                     .font(.subheadline)
-                    .frame(width: 20)
+                    .frame(width: typeSize.isAccessibilitySize ? nil : gutter, alignment: .trailing)
+                    .padding(.leading, typeSize.isAccessibilitySize ? 12 : 0)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
                     if hasText {
                         Text(kind.label)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(kind.tint.opacity(0.8))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(kind.tint)
                         Text(text ?? "")
                             .font(.subheadline)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.ink)
                             .lineLimit(compact ? 2 : nil)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: !compact)
                     } else if let placeholder {
                         Text(placeholder)
                             .font(.subheadline)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.inkFaint)
                     }
                 }
                 Spacer(minLength: 0)
@@ -338,19 +381,19 @@ struct DayHeaderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title ?? DayLabel.text(for: day))
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.primary)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.ink)
             HStack(spacing: 6) {
                 if let summary {
                     Text(summary)
                 }
                 if let gapCount, gapCount > 0 {
                     Text("· \(gapCount) unlogged")
-                        .foregroundStyle(.orange.opacity(0.8))
+                        .foregroundStyle(Color.amber)
                 }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.subheadline)
+            .foregroundStyle(.inkSoft)
         }
         .textCase(nil)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -366,7 +409,7 @@ struct UndoToast: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "trash")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
             Text(label)
                 .font(.subheadline)
                 .lineLimit(1)
@@ -375,9 +418,7 @@ struct UndoToast: View {
                 .font(.subheadline.weight(.semibold))
                 .buttonStyle(.bordered)
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: .black.opacity(0.1), radius: 10, y: 3)
+        .card(padding: 12)
         .padding(.horizontal)
         .padding(.bottom, 8)
     }

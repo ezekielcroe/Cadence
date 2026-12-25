@@ -34,9 +34,10 @@ struct StudyCard: View {
 
     var body: some View {
         let progress = StudyProgress(study, now: now)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             NavigationLink(value: StudyRoute(studyID: study.id)) {
-                StudyCardHeader(name: study.name, place: progress.placeText)
+                StudyCardHeader(name: study.name, place: progress.placeText,
+                                symbol: study.symbol, colorIndex: study.colorIndex)
             }
             .buttonStyle(.plain)
 
@@ -48,15 +49,15 @@ struct StudyCard: View {
             .buttonStyle(StudyButtonStyle(color: StudyPalette.button(study.colorIndex)))
 
             if let reply, reply.studyID == study.id {
-                StudyReplyRow(reply: reply, onUndo: undo)
+                StudyReplyRow(reply: reply, colorIndex: study.colorIndex, onUndo: undo)
             } else {
                 Text(study.timerStartedAt.map { "Started at \($0.formatted(date: .omitted, time: .shortened))" }
                      ?? progress.statusLine)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
         }
-        .studyPanel()
+        .card()
     }
 
     private func log() {
@@ -71,14 +72,14 @@ struct StudyCard: View {
             entry = nil
         }
         let new = entry.map { StudyReply(entry: $0, study: study) }
-        withAnimation(.snappy(duration: 0.25)) { reply = new }
+        withAnimation(.quick) { reply = new }
         if let new { AccessibilityNotification.Announcement("\(new.detail). \(new.text)").post() }
     }
 
     private func undo() {
         guard let entry = study.entries.first(where: { $0.id == reply?.entryID }) else { return }
         HapticManager.shared.notification(type: .warning)
-        withAnimation(.snappy(duration: 0.25)) {
+        withAnimation(.quick) {
             StudyStore.remove(entry, in: modelContext)
             reply = nil
         }
@@ -88,23 +89,34 @@ struct StudyCard: View {
 struct StudyCardHeader: View {
     let name: String
     let place: String
+    let symbol: String
+    let colorIndex: Int
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(name)
-                .font(.headline)
-                .lineLimit(2)
-            Spacer(minLength: 8)
-            Text(place)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            StudyEmblem(symbol: symbol, colorIndex: colorIndex)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(.headline)
+                    .lineLimit(2)
+                Text(place)
+                    .font(.subheadline)
+                    .foregroundStyle(.inkSoft)
+            }
+            Spacer(minLength: 0)
+            CardChevron()
         }
-        .frame(minHeight: 30)
         .contentShape(.rect)
+    }
+}
+
+/// Says that a card opens something.
+struct CardChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.inkFaint)
+            .accessibilityHidden(true)
     }
 }
 
@@ -133,18 +145,25 @@ struct StudyButtonLabel: View {
 
 private struct StudyReplyRow: View {
     let reply: StudyReply
+    let colorIndex: Int
     let onUndo: () -> Void
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 1) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title2)
+                .foregroundStyle(StudyPalette.mark(colorIndex, in: scheme))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(reply.text).fontWeight(.semibold)
-                Text(reply.detail).foregroundStyle(.secondary)
+                Text(reply.detail).foregroundStyle(.inkSoft)
             }
             .font(.subheadline)
             Spacer(minLength: 0)
             Button("Undo", action: onUndo)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.accent)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(.rect)
         }

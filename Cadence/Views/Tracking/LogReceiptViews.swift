@@ -19,6 +19,7 @@ import SwiftData
 struct LoggedBlockLabel: View {
     let snapshot: LoggedBlockSnapshot
     var prominent = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var timeRange: String {
         let f = Date.FormatStyle(date: .omitted, time: .shortened)
@@ -33,12 +34,13 @@ struct LoggedBlockLabel: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(snapshot.activityName)
                     .font(prominent ? Font.subheadline.weight(.semibold) : Font.subheadline)
-                    .lineLimit(1)
-                Text("\(timeRange) · \(snapshot.duration.formattedDuration)")
+                    .foregroundStyle(Color.ink)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                Text("\(timeRange) · \(snapshot.duration.briefDuration)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                     .monospacedDigit()
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             }
         }
     }
@@ -58,12 +60,12 @@ struct LogReceiptBanner: View {
             HStack(alignment: .top) {
                 Label("Logged", systemImage: "checkmark.circle.fill")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.leaf)
                 Spacer()
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .padding(4)
                 }
                 .buttonStyle(.plain)
@@ -90,15 +92,14 @@ struct LogReceiptBanner: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.action)
             }
             .font(.subheadline.weight(.medium))
             .labelStyle(.titleAndIcon)
 
             UndoCountdownBar(deadline: receipt.undoDeadline, window: LogReceipt.undoWindow)
         }
-        .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        .card()
     }
 }
 
@@ -124,7 +125,7 @@ struct TimerReceiptBanner: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                     Text(receipt.activityName)
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
@@ -138,7 +139,7 @@ struct TimerReceiptBanner: View {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .padding(4)
                 }
                 .buttonStyle(.plain)
@@ -148,14 +149,12 @@ struct TimerReceiptBanner: View {
             if receipt.unlabeledBefore >= 60 {
                 Text("The \(receipt.unlabeledBefore.formattedDuration) before it stays blank")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
 
             UndoCountdownBar(deadline: receipt.undoDeadline, window: LogReceipt.undoWindow)
         }
-        .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        .card()
     }
 }
 
@@ -169,10 +168,10 @@ private struct UndoCountdownBar: View {
             let remaining = max(0, deadline.timeIntervalSince(context.date))
             GeometryReader { geo in
                 Capsule()
-                    .fill(Color.secondary.opacity(0.15))
+                    .fill(Color.well)
                     .overlay(alignment: .leading) {
                         Capsule()
-                            .fill(Color.secondary.opacity(0.45))
+                            .fill(Color.inkSoft.opacity(0.45))
                             .frame(width: geo.size.width * remaining / window)
                     }
             }
@@ -188,33 +187,57 @@ struct LastLoggedRow: View {
     let snapshot: LoggedBlockSnapshot
     let onAddNote: () -> Void
     let onChange: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text("Last")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            LoggedBlockLabel(snapshot: snapshot)
-            Spacer(minLength: 4)
-            Button(action: onChange) {
-                Image(systemName: "arrow.left.arrow.right")
-                    .frame(width: 22, height: 22)
+        // At the largest text sizes the buttons go below, so the name fits.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            HStack(spacing: 8) {
+                Text("Last")
+                    .font(.caption)
+                    .foregroundStyle(.inkSoft)
+                LoggedBlockLabel(snapshot: snapshot)
+                Spacer(minLength: 4)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
-            .accessibilityLabel("Change activity of \(snapshot.activityName)")
-
-            Button(action: onAddNote) {
-                Image(systemName: "square.and.pencil")
-                    .frame(width: 22, height: 22)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
-            .tint(.blue)
-            .accessibilityLabel("Add note to \(snapshot.activityName)")
+            HStack(spacing: 8) { buttons }
         }
-        .padding(10)
-        .background(Color(.systemBackground).opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 8)
+        .background(Color.well, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        Button(action: onChange) {
+            Image(systemName: "arrow.left.arrow.right")
+        }
+        .buttonStyle(RoundIconButtonStyle())
+        .accessibilityLabel("Change activity of \(snapshot.activityName)")
+
+        Button(action: onAddNote) {
+            Image(systemName: "square.and.pencil")
+        }
+        .buttonStyle(RoundIconButtonStyle())
+        .accessibilityLabel("Add note to \(snapshot.activityName)")
+    }
+}
+
+/// A small button on a tinted row, 44 points to touch.
+private struct RoundIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.medium))
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .foregroundStyle(Color.accent)
+            .frame(width: 36, height: 36)
+            .background(Color.card, in: .circle)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
     }
 }
 

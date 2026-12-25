@@ -61,7 +61,7 @@ struct DataManagementView: View {
                         .font(.headline)
                     Text("Export your data to CSV for analysis in Excel, Numbers, or Python. This does not remove data from the app.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .padding(.vertical, 4)
 
@@ -79,8 +79,9 @@ struct DataManagementView: View {
                     Text("Generate CSV File").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.action)
             } header: {
-                Text("Analysis")
+                SectionTitle("Analysis")
             }
 
             // MARK: - Backup & Restore
@@ -90,7 +91,7 @@ struct DataManagementView: View {
                         .font(.headline)
                     Text("Create a full backup of your data including studies, notes, intentions and reflections. You can restore this later.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .padding(.vertical, 4)
 
@@ -102,7 +103,7 @@ struct DataManagementView: View {
                     Text("Restore from Backup")
                 }
             } header: {
-                Text("Backup & Restore")
+                SectionTitle("Backup & Restore")
             }
 
             // MARK: - Storage Management
@@ -113,7 +114,7 @@ struct DataManagementView: View {
                         .foregroundStyle(.red)
                     Text("Save old records to a file, then remove them from the app. Their notes, intentions and reflections are also removed, and your studies are kept. Nothing is removed unless you save or send the file.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .padding(.vertical, 4)
 
@@ -127,9 +128,10 @@ struct DataManagementView: View {
                     Text("Archive & Delete Old Records")
                 }
             } header: {
-                Text("Storage Management")
+                SectionTitle("Storage Management")
             }
         }
+        .paper()
         .navigationTitle("Data Management")
         .sheet(item: $shareableFile, onDismiss: {
             afterSharing?()
@@ -164,7 +166,7 @@ struct DataManagementView: View {
             Text(failure ?? "")
         }
         .alert("Restore Complete", isPresented: $showingRestoreSuccess) {
-            Button("OK") {}
+            Button("Close") {}
         } message: {
             if let count = restoreCount {
                 Text("Successfully restored \(count) records.")

@@ -14,6 +14,11 @@ struct ContentView: View {
     }
 
     var body: some View {
+        tabs.cadenceLook()
+    }
+
+    @ViewBuilder
+    private var tabs: some View {
         if let manager = timeTrackingManager {
             TabView(selection: $selectedTab) {
 

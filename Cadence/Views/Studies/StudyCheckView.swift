@@ -23,13 +23,14 @@ struct StudyCheckView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Rough times are fine.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .padding(.horizontal, 4)
                     ForEach(checks) { StudyCheckCard(check: $0) }
                 }
+                .foregroundStyle(Color.ink)
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .paper()
             .navigationTitle("Any You Missed?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -55,15 +56,18 @@ private struct StudyCheckCard: View {
         let when = check.when()
         let entries = StudyProgress(study).days[check.day].entries
 
-        VStack(alignment: .leading, spacing: 10) {
-            Text(study.name).font(.headline)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                StudyEmblem(symbol: study.symbol, colorIndex: study.colorIndex)
+                Text(study.name).font(.headline)
+            }
 
             if study.checkedDays.contains(check.day) {
                 Label(entries.isEmpty ? "Checked, none \(when)" : "Checked", systemImage: "checkmark")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             } else {
                 Text(logged(entries, when: when))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
 
                 if isAdding {
                     StudyMissedForm(check: check) { isAdding = false }
@@ -71,16 +75,16 @@ private struct StudyCheckCard: View {
                     HStack(spacing: 8) {
                         Button(entries.isEmpty ? "None \(when)" : "That’s all") {
                             HapticManager.shared.impact(style: .light)
-                            withAnimation(.snappy) { StudyStore.settle(study, day: check.day, in: modelContext) }
+                            withAnimation(.quick) { StudyStore.settle(study, day: check.day, in: modelContext) }
                         }
                         .buttonStyle(StudyButtonStyle(color: StudyPalette.button(study.colorIndex)))
-                        Button("Add one") { withAnimation(.snappy) { isAdding = true } }
+                        Button("Add one") { withAnimation(.quick) { isAdding = true } }
                             .buttonStyle(StudyButtonStyle())
                     }
                 }
             }
         }
-        .studyPanel()
+        .card()
     }
 
     private func logged(_ entries: [StudyProgress.Entry], when: String) -> String {
@@ -130,7 +134,7 @@ private struct StudyMissedForm: View {
             if isInFuture {
                 Text("That time hasn’t come yet.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
             HStack(spacing: 8) {
                 Button("Add") {
@@ -138,11 +142,11 @@ private struct StudyMissedForm: View {
                                          duration: check.study.kind == .timer ? Double(minutes) * 60 : nil,
                                          in: modelContext)
                     HapticManager.shared.impact(style: .light)
-                    withAnimation(.snappy) { onClose() }
+                    withAnimation(.quick) { onClose() }
                 }
                 .buttonStyle(StudyButtonStyle(color: StudyPalette.button(check.study.colorIndex)))
                 .disabled(isInFuture)
-                Button("Cancel") { withAnimation(.snappy) { onClose() } }
+                Button("Cancel") { withAnimation(.quick) { onClose() } }
                     .buttonStyle(StudyButtonStyle())
             }
         }

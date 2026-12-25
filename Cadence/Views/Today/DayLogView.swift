@@ -28,6 +28,7 @@ struct DayLogView: View {
     @ObservedObject var manager: TimeTrackingManager
     @Binding var path: NavigationPath
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @Query private var activitySets: [ActivitySet]
     @Query private var dayNotes: [DayNote]
@@ -120,7 +121,7 @@ struct DayLogView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     intentionSection
                         .padding(.horizontal)
 
@@ -133,20 +134,22 @@ struct DayLogView: View {
                                placeholder: "How did today go? Write a reflection…") {
                         editorTarget = .reflection(day: day)
                     }
+                    .dayRows()
                     .padding(.horizontal)
                 }
                 .padding(.vertical)
             }
+            .paper()
             .onAppear {
                 manager.refreshLastCompleted()   // picks up edits made in the Journal
                 manager.updateIdleTimerState()
                 proxy.scrollTo(Self.nowAnchor, anchor: .top)
             }
             .onChange(of: manager.lastReceipt?.id) { _, _ in
-                withAnimation { proxy.scrollTo(Self.nowAnchor, anchor: .top) }
+                withAnimation(.quick) { proxy.scrollTo(Self.nowAnchor, anchor: .top) }
             }
             .safeAreaInset(edge: .bottom) { bottomCard }
-            .animation(.snappy(duration: 0.3), value: bannerID)
+            .animation(.quick, value: bannerID)
         }
         .navigationTitle("Full-Day Journal")
         .navigationBarTitleDisplayMode(.inline)
@@ -210,6 +213,7 @@ struct DayLogView: View {
                        placeholder: "Set an intention for today…") {
                 editorTarget = .intention(day: day)
             }
+            .dayRows()
         }
     }
 
@@ -254,9 +258,9 @@ struct DayLogView: View {
                     .padding(.horizontal)
             }
 
-            LazyVGrid(columns: [
-                GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())
-            ], spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()),
+                                     count: typeSize.isAccessibilitySize ? 2 : 3),
+                      spacing: 12) {
                 ForEach(activeSetActivities) { activity in
                     ActivityButton(
                         activity: activity,
@@ -295,7 +299,7 @@ struct DayLogView: View {
             )
             .padding(.horizontal)
             .padding(.bottom, 8)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.banner)
         } else if let receipt = visibleTimerReceipt {
             TimerReceiptBanner(
                 receipt: receipt,
@@ -308,14 +312,14 @@ struct DayLogView: View {
             )
             .padding(.horizontal)
             .padding(.bottom, 8)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.banner)
         } else if let deleted = lastDeleted {
             UndoToast(label: "Deleted \(deleted.activityName)") {
                 BlockDeletion.restore(deleted, in: modelContext)
                 lastDeleted = nil
                 manager.refreshLastCompleted()
             }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.banner)
         }
     }
 
@@ -353,6 +357,16 @@ struct DayLogView: View {
     private func openNote(forBlockID id: UUID) {
         guard manager.block(withID: id) != nil else { return }
         editorTarget = .newNote(blockID: id)
+    }
+}
+
+private extension View {
+    /// A card for rows that bring their own column of times.
+    func dayRows() -> some View {
+        self
+            .padding(.vertical, 8)
+            .padding(.trailing, 16)
+            .card(padding: 0)
     }
 }
 
@@ -400,28 +414,32 @@ private struct TodayPageSection: View {
                           title: day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .padding(.bottom, 6)
 
-            if page.isEmpty {
-                Text("Nothing logged yet today. When you finish something, tap it below.")
-                    .font(.subheadline)
-                    .foregroundStyle(.tertiary)
-                    .padding(.vertical, 8)
-            }
+            VStack(alignment: .leading, spacing: 2) {
+                if page.isEmpty {
+                    Text("Nothing logged yet today. When you finish something, tap it below.")
+                        .font(.subheadline)
+                        .foregroundStyle(.inkSoft)
+                        .padding(.leading, 16)
+                        .padding(.vertical, 8)
+                }
 
-            ForEach(page.items) { item in
-                switch item {
-                case .entry(let entry):
-                    DiaryEntryRow(
-                        entry: entry,
-                        onOpen: { actions.open(entry.block) },
-                        onAddNote: { actions.addNote(entry.block) },
-                        onEditNote: actions.editNote,
-                        onEditTimes: { actions.editTimes(entry.block) },
-                        onDelete: { actions.delete(entry.block) }
-                    )
-                case .gap(let gap):
-                    BlankTimeRow(gap: gap, emphasised: accountable) { actions.fill(gap) }
+                ForEach(page.items) { item in
+                    switch item {
+                    case .entry(let entry):
+                        DiaryEntryRow(
+                            entry: entry,
+                            onOpen: { actions.open(entry.block) },
+                            onAddNote: { actions.addNote(entry.block) },
+                            onEditNote: actions.editNote,
+                            onEditTimes: { actions.editTimes(entry.block) },
+                            onDelete: { actions.delete(entry.block) }
+                        )
+                    case .gap(let gap):
+                        BlankTimeRow(gap: gap, emphasised: accountable) { actions.fill(gap) }
+                    }
                 }
             }
+            .dayRows()
         }
         .padding(.horizontal)
     }

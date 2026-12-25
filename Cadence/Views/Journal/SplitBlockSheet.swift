@@ -55,7 +55,7 @@ struct SplitBlockSheet: View {
                                 .font(.headline)
                             Text("\(block.startTime.formatted(date: .omitted, time: .shortened)) → \((block.endTime ?? Date()).formatted(date: .omitted, time: .shortened))")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.inkSoft)
                         }
                         
                         Spacer()
@@ -65,7 +65,7 @@ struct SplitBlockSheet: View {
                             .monospacedDigit()
                     }
                 } header: {
-                    Text("Original Block")
+                    SectionTitle("Original Block")
                 }
                 
                 // Split time picker
@@ -81,7 +81,7 @@ struct SplitBlockSheet: View {
                     HStack {
                         Text("Quick:")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                         
                         Button("¼") {
                             splitTime = block.startTime.addingTimeInterval(block.duration * 0.25)
@@ -99,7 +99,7 @@ struct SplitBlockSheet: View {
                         .buttonStyle(.bordered)
                     }
                 } header: {
-                    Text("Split Point")
+                    SectionTitle("Split Point")
                 }
                 
                 // Preview of result
@@ -108,7 +108,7 @@ struct SplitBlockSheet: View {
                         Text("Part 1")
                         Spacer()
                         Text("\(block.startTime.formatted(date: .omitted, time: .shortened)) → \(splitTime.formatted(date: .omitted, time: .shortened))")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                         Text(firstPartDuration.formattedDuration)
                             .fontWeight(.medium)
                             .monospacedDigit()
@@ -118,17 +118,19 @@ struct SplitBlockSheet: View {
                         Text("Part 2")
                         Spacer()
                         Text("\(splitTime.formatted(date: .omitted, time: .shortened)) → \((block.endTime ?? Date()).formatted(date: .omitted, time: .shortened))")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                         Text(secondPartDuration.formattedDuration)
                             .fontWeight(.medium)
                             .monospacedDigit()
                     }
                 } header: {
-                    Text("Result Preview")
+                    SectionTitle("Result Preview")
                 } footer: {
                     Text("Both parts will keep the same activity. You can change this after splitting.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
+            .paper()
             .navigationTitle("Split Block")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -145,7 +147,7 @@ struct SplitBlockSheet: View {
                 }
             }
             .alert("Cannot Split", isPresented: $showingError) {
-                Button("OK") { }
+                Button("Close") { }
             } message: {
                 Text(errorMessage)
             }

@@ -62,7 +62,7 @@ struct TimesheetExportView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Period") {
+                Section {
                     Picker("Period", selection: $period) {
                         ForEach(Period.allCases) { p in Text(p.rawValue).tag(p) }
                     }
@@ -74,21 +74,26 @@ struct TimesheetExportView: View {
                         DatePicker("To", selection: $customEnd,
                                    in: Self.endDates(from: customStart), displayedComponents: .date)
                     }
+                } header: {
+                    SectionTitle("Period")
                 }
 
-                Section("Document") {
+                Section {
                     TextField("Name (appears in header)", text: $ownerName)
                     Toggle("Show unaccounted time", isOn: $includeGaps)
                     Toggle("Include remarks", isOn: $includeRemarks)
+                } header: {
+                    SectionTitle("Document")
                 }
 
                 Section {
                     LabeledContent("Accountable hours") {
                         Text(TrackingWindow.current.displayString)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                     }
                 } footer: {
                     Text("Unaccounted time is only reported inside your accountable hours. Change them in Settings.")
+                        .foregroundStyle(.inkSoft)
                 }
 
                 Section {
@@ -118,6 +123,7 @@ struct TimesheetExportView: View {
                     }
                 }
             }
+            .paper()
             .navigationTitle("Export Timesheet")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

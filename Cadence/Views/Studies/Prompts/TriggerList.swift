@@ -13,7 +13,7 @@ struct TriggerList: View {
     var body: some View {
         List {
             ForEach(TriggerGroup.allCases) { group in
-                Section(group.title) {
+                Section {
                     ForEach(group.kinds) { kind in
                         Button { onChoose(kind) } label: {
                             HStack {
@@ -21,24 +21,29 @@ struct TriggerList: View {
                                 Spacer(minLength: 8)
                                 Image(systemName: "chevron.right")
                                     .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.inkFaint)
                                     .accessibilityHidden(true)
                             }
                             .contentShape(.rect)
                         }
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.ink)
                     }
+                } header: {
+                    Text(group.title).sectionTitleStyle()
                 }
             }
-            Section("Something else") {
+            Section {
                 NavigationLink {
                     ShortcutsGuideView()
                 } label: {
                     TriggerRow(title: "With Shortcuts", detail: "Apps, alarms, tags, the car and more",
                                symbol: "square.2.layers.3d")
                 }
+            } header: {
+                SectionTitle("Something else")
             }
         }
+        .paper()
         .navigationTitle("New Prompt")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -55,11 +60,11 @@ private struct TriggerRow: View {
                 Text(title)
                 Text(detail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
             .multilineTextAlignment(.leading)
         } icon: {
-            Image(systemName: symbol).foregroundStyle(.blue)
+            Image(systemName: symbol).foregroundStyle(Color.accent)
         }
     }
 }

@@ -25,6 +25,7 @@ struct RetrospectiveCard: View {
     let onLeaveBlank: () -> Void
     let onAddNote: (LoggedBlockSnapshot) -> Void
     let onChange: (LoggedBlockSnapshot) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var anchorLabel: String {
         let cal = Calendar.current
@@ -34,30 +35,38 @@ struct RetrospectiveCard: View {
         return "since \(anchor.formatted(date: .abbreviated, time: .shortened))"
     }
 
+    private var anchorText: some View {
+        Text(anchorLabel)
+            .font(.caption)
+            .foregroundStyle(.inkSoft)
+            .monospacedDigit()
+    }
+
     var body: some View {
         VStack(spacing: 12) {
             HStack {
                 Image(systemName: "clock")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                 Text(sinceActivityName.map { "Since \($0)" } ?? "Not logged yet")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .foregroundStyle(.inkSoft)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 Spacer()
-                Text(anchorLabel)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                if !typeSize.isAccessibilitySize { anchorText }
+            }
+            if typeSize.isAccessibilitySize {
+                anchorText.frame(maxWidth: .infinity, alignment: .leading)
             }
 
             Text(unlabeledDuration.formattedDuration)
-                .font(.system(size: 48, weight: .light, design: .monospaced))
-                .foregroundStyle(.primary)
+                .font(.system(size: 48, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(Color.ink)
                 .contentTransition(.numericText())
 
             Text("Tap an activity to log this time · hold one to start a timer")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
                 .multilineTextAlignment(.center)
 
             if let last = lastLogged {
@@ -71,16 +80,11 @@ struct RetrospectiveCard: View {
 
             Button(action: onLeaveBlank) {
                 Label("Leave Blank", systemImage: "circle.dashed")
-                    .font(.subheadline).fontWeight(.medium)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .tint(.secondary)
+            .buttonStyle(StudyButtonStyle())
             .padding(.top, 4)
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(16)
+        .card()
         .padding(.horizontal)
     }
 }
@@ -119,7 +123,7 @@ struct LabelConfirmSheet: View {
 
                 Text("This is over \(manager.confirmThreshold.formattedDuration) long. Check where it starts. Anything before the start stays blank in your journal.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
 
                 DatePicker(
                     "Starts",
@@ -130,7 +134,7 @@ struct LabelConfirmSheet: View {
 
                 LabeledContent("Ends") {
                     Text(pending.end.formatted(date: .abbreviated, time: .shortened))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .font(.subheadline)
 
@@ -138,12 +142,14 @@ struct LabelConfirmSheet: View {
                     Label("\(skipped.formattedDuration) before this start will stay blank",
                           systemImage: "circle.dashed")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
 
                 Spacer()
             }
+            .foregroundStyle(Color.ink)
             .padding()
+            .paper()
             .navigationTitle("Confirm Label")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -169,28 +175,26 @@ struct IntentionBanner: View {
         Button(action: onTap) {
             HStack(spacing: 12) {
                 Image(systemName: "sun.horizon")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.amber)
                     .font(.title3)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Set today's intention")
                         .font(.subheadline)
                         .fontWeight(.medium)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.ink)
                     Text("What do you want to accomplish today?")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
-            .padding(12)
-            .background(Color.orange.opacity(0.08))
-            .cornerRadius(12)
+            .card(fill: .glow)
         }
         .buttonStyle(.plain)
     }
@@ -221,9 +225,7 @@ struct CurrentActivityCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(16)
+        .card()
         .padding(.horizontal)
     }
 
@@ -237,10 +239,10 @@ struct CurrentActivityCard: View {
                 Spacer()
 
                 Button {
-                    withAnimation { showingTimerInput.toggle() }
+                    withAnimation(.quick) { showingTimerInput.toggle() }
                 } label: {
                     Image(systemName: block.targetDuration != nil ? "bell.badge.fill" : "bell")
-                        .foregroundStyle(block.targetDuration != nil ? .orange : .secondary)
+                        .foregroundStyle(block.targetDuration != nil ? Color.amber : .inkSoft)
                 }
             }
 
@@ -248,18 +250,18 @@ struct CurrentActivityCard: View {
                 let remaining = max(0, target - block.duration)
                 VStack(spacing: 4) {
                     Text(remaining.detailedFormattedDuration)
-                        .font(.system(size: 48, weight: .bold, design: .rounded))
+                        .font(.system(size: 48, weight: .semibold))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .foregroundStyle(remaining == 0 ? .red : .primary)
 
                     Text("remaining of \(target.formattedDuration)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             } else {
                 Text(block.duration.detailedFormattedDuration)
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                    .font(.system(size: 48, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
@@ -280,7 +282,7 @@ struct CurrentActivityCard: View {
                         if block.targetDuration != nil {
                             Button("Clear") {
                                 onSetTarget(nil)
-                                withAnimation { showingTimerInput = false }
+                                withAnimation(.quick) { showingTimerInput = false }
                             }
                             .buttonStyle(.bordered)
                             .tint(.red)
@@ -288,9 +290,10 @@ struct CurrentActivityCard: View {
 
                         Button("Set Goal") {
                             onSetTarget(targetMinutes * 60)
-                            withAnimation { showingTimerInput = false }
+                            withAnimation(.quick) { showingTimerInput = false }
                         }
                         .buttonStyle(.borderedProminent)
+                        .tint(.action)
                     }
                     Divider()
                 }
@@ -298,26 +301,26 @@ struct CurrentActivityCard: View {
 
             if isPaused {
                 HStack(spacing: 6) {
-                    Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
-                    Text("Paused").font(.subheadline).foregroundStyle(.secondary)
+                    Image(systemName: "pause.circle.fill").foregroundStyle(Color.amber)
+                    Text("Paused").font(.subheadline).foregroundStyle(.inkSoft)
                     if let pauseStart = block.pauseStartTime {
                         Text("· \(Date().timeIntervalSince(pauseStart).formattedDuration)")
-                            .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                            .font(.subheadline).foregroundStyle(.inkSoft).monospacedDigit()
                     }
                 }
                 .padding(.horizontal).padding(.vertical, 8)
-                .background(Color.orange.opacity(0.1)).cornerRadius(8)
+                .background(Color.amber.opacity(0.1)).cornerRadius(8)
             }
 
             if !isPaused && block.pauseCount > 0 {
                 Text("\(block.pauseCount) pause\(block.pauseCount == 1 ? "" : "s") this session · \(block.pauseDuration.formattedDuration) total")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.inkSoft)
             }
 
-            Text("Since \(block.startTime, style: .time)").font(.caption).foregroundStyle(.secondary)
+            Text("Since \(block.startTime, style: .time)").font(.caption).foregroundStyle(.inkSoft)
             Text("Tap another activity to switch · Stop to go back to logging")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .font(.caption)
+                .foregroundStyle(.inkFaint)
                 .multilineTextAlignment(.center)
         }
 
@@ -327,7 +330,7 @@ struct CurrentActivityCard: View {
                     Button(action: onResume) {
                         Label("Resume", systemImage: "play.fill").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent).tint(.green)
+                    .buttonStyle(.borderedProminent).tint(.action)
                 } else {
                     Button(action: onPause) {
                         Label("Pause", systemImage: "pause.fill").frame(maxWidth: .infinity)
@@ -345,17 +348,17 @@ struct CurrentActivityCard: View {
                 Button(action: onQuickRemark) {
                     Label("Quick Remark", systemImage: "note.text.badge.plus").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered).tint(.blue)
+                .buttonStyle(.bordered)
             }
         }
     }
 
     private var idleContent: some View {
         VStack(spacing: 12) {
-            Image(systemName: "timer").font(.system(size: 48)).foregroundStyle(.secondary)
+            Image(systemName: "timer").font(.system(size: 48)).foregroundStyle(.inkSoft)
             Text("No Active Activity").font(.title3).fontWeight(.medium)
             Text("Hold an activity below to start a timer")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .font(.subheadline).foregroundStyle(.inkSoft)
         }
         .padding(.vertical, 20)
     }
@@ -374,31 +377,39 @@ struct ActivityButton: View {
             HapticManager.shared.impact(style: .medium, intensity: intensity > 0 ? intensity : 1.0)
             action()
         }) {
-            VStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(Color(hex: activity.color))
-                        .frame(width: 40, height: 40)
-                        .overlay(Circle().stroke(Color.white, lineWidth: isActive ? 3 : 0))
+            // Every tile is as tall as one with a two-line name, so rows
+            // line up, and shorter names sit in the middle.
+            content(name: Text(verbatim: activity.name).lineLimit(2, reservesSpace: true))
+                .hidden()
+                .overlay { content(name: Text(verbatim: activity.name).lineLimit(2)) }
+            .frame(maxWidth: .infinity)
+            .card(padding: 12)
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(isActive ? Color(hex: activity.color) : .clear, lineWidth: 2)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func content(name: some View) -> some View {
+        VStack(spacing: 8) {
+            // Softer behind an emoji, which has colours of its own.
+            Circle()
+                .fill(Color(hex: activity.color).opacity(activity.emoji == nil ? 1 : 0.22))
+                .frame(width: 44, height: 44)
+                .overlay {
                     if let emoji = activity.emoji {
                         Text(emoji).font(.system(size: 22))
                     }
                 }
-                Text(activity.name)
-                    .font(.subheadline)
-                    .fontWeight(isActive ? .semibold : .regular)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .foregroundStyle(isActive ? .primary : .secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(isActive ? Color(hex: activity.color).opacity(0.1) : Color(.systemGray6))
-            .cornerRadius(12)
-            .overlay(RoundedRectangle(cornerRadius: 12)
-                        .stroke(isActive ? Color(hex: activity.color) : Color.clear, lineWidth: 2))
+            name
+                .font(.subheadline)
+                .fontWeight(isActive ? .semibold : .regular)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(isActive ? Color.ink : .inkSoft)
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -423,13 +434,13 @@ struct ActivitySetPicker: View {
         } label: {
             HStack {
                 Text(activeSet?.name ?? "Select Set")
-                    .font(.subheadline).foregroundStyle(.primary)
+                    .font(.subheadline).foregroundStyle(Color.ink)
                 Image(systemName: "chevron.down")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.inkSoft)
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .frame(maxWidth: .infinity)
-            .background(Color(.systemGray6)).cornerRadius(10)
+            .background(Color.well, in: .capsule)
         }
     }
 }

@@ -97,7 +97,7 @@ private struct PromptDayButton: View {
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                 .frame(maxWidth: 40, minHeight: 40)
-                .background(isOn ? AnyShapeStyle(.blue) : AnyShapeStyle(Color(.tertiarySystemFill)), in: .circle)
+                .background(isOn ? AnyShapeStyle(Color.action) : AnyShapeStyle(Color.well), in: .circle)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(.rect)
         }

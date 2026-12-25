@@ -122,7 +122,7 @@ private struct PhoneUseFields: View {
                     Text(selection.chosenCount == 0 ? "Choose" : "\(selection.chosenCount) chosen")
                 }
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(Color.ink)
             .disabled(!access.allowsPhoneUse)
             .familyActivityPicker(isPresented: $isChoosing, selection: $selection)
             .onChange(of: selection) { use.apps = PhoneUseMonitor.data(from: selection) }
@@ -195,6 +195,7 @@ private struct CalendarChoice: View {
                 }
             }
         }
+        .paper()
         .navigationTitle("Calendars")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -23,6 +23,7 @@ struct TodayView: View {
                 TodayContent(manager: manager, now: timeline.date, onNew: onNew)
             }
             .navigationTitle("Today")
+            .navigationBarTitleDisplayMode(.inline)
             .studyDestinations(onNew: onNew)
             .navigationDestination(for: DayLogRoute.self) { _ in
                 DayLogView(manager: manager, path: $path)
@@ -52,18 +53,16 @@ private struct TodayContent: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                TodayHeader(now: now, marks: marks(from: running), isStudying: !running.isEmpty)
 
                 if !due.isEmpty {
                     TodayCheckCard(checks: due, now: now) { checking = StudyCheckGroup(checks: due) }
                 }
-                ForEach(unread) { FinishedStudyCard(name: $0.name, studyID: $0.id) }
+                ForEach(unread) { FinishedStudyCard(study: $0) }
                 ForEach(running) { StudyCard(study: $0, now: now, reply: $reply) }
 
                 if running.isEmpty && unread.isEmpty {
-                    TodayEmptyCard { onNew(StudyDraft()) }
+                    TodayEmptyCard(onNew: onNew)
                 } else if running.count < StudyStore.maximumRunning {
                     Button("New study", systemImage: "plus") { onNew(StudyDraft()) }
                         .buttonStyle(StudyButtonStyle())
@@ -71,17 +70,26 @@ private struct TodayContent: View {
 
                 if journalOn { DayLogCard(manager: manager) }
             }
+            .foregroundStyle(Color.ink)
             .frame(maxWidth: 640)
             .padding()
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.systemGroupedBackground))
-        .animation(.snappy, value: due.map(\.id))
+        .background { TodayBackdrop(now: now) }
+        .animation(.quick, value: due.map(\.id))
         .sheet(item: $checking) { StudyCheckView(checks: $0.checks) }
         .task(id: reply?.entryID) {
             guard reply != nil else { return }
             try? await Task.sleep(for: .seconds(60))
             if !Task.isCancelled { reply = nil }
+        }
+    }
+
+    private func marks(from running: [Study]) -> [DayDial.Mark] {
+        running.flatMap { study in
+            study.entries
+                .filter { Calendar.current.isDate($0.time, inSameDayAs: now) }
+                .map { DayDial.Mark(id: $0.id, fraction: DayLight.fraction(of: $0.time), colorIndex: study.colorIndex) }
         }
     }
 }
@@ -95,6 +103,7 @@ private struct TodayCheckCard: View {
     let checks: [StudyCheck]
     let now: Date
     let onCheck: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// "Any you missed last night?", or no day when studies differ.
     private var title: String {
@@ -103,47 +112,91 @@ private struct TodayCheckCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.headline)
-            Text(checks.map(\.study.name).formatted(.list(type: .and)))
-                .foregroundStyle(.secondary)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(checks.map(\.study.name).formatted(.list(type: .and)))
+                    .font(.subheadline)
+                    .foregroundStyle(.inkSoft)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button("Check now", action: onCheck)
-                .buttonStyle(StudyButtonStyle(color: .blue))
+                .buttonStyle(StudyButtonStyle(color: .action, isCompact: true))
         }
-        .studyPanel()
+        .card(fill: .glow)
     }
 }
 
+/// A study that has ended since you last looked. The whole card opens it.
 private struct FinishedStudyCard: View {
-    let name: String
-    let studyID: UUID
+    let study: Study
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("\(name) has finished").font(.headline)
-            NavigationLink("See the result", value: StudyRoute(studyID: studyID))
-                .buttonStyle(StudyButtonStyle(color: .blue))
+        NavigationLink(value: StudyRoute(studyID: study.id)) {
+            HStack(spacing: 12) {
+                StudyEmblem(symbol: "party.popper", colorIndex: study.colorIndex)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(study.name) has finished")
+                        .font(.headline)
+                    Text("See the result")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accent)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                CardChevron()
+            }
+            .card()
         }
-        .studyPanel()
+        .buttonStyle(.plain)
     }
 }
 
+/// Before the first study: what Cadence is for, and three ways in.
 private struct TodayEmptyCard: View {
-    let onNew: () -> Void
+    let onNew: (StudyDraft) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("What do you want to find out about your day?")
-                .font(.title3.bold())
-            Text("Ask a question, log each time it happens, and see the pattern in a week or two.")
-                .foregroundStyle(.secondary)
-            Button("New study", action: onNew)
-                .buttonStyle(StudyButtonStyle(color: .blue))
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("What do you want to find out about your day?")
+                    .font(.title2.weight(.semibold))
+                Text("Ask a question, log each time it happens, and see the pattern in a week or two.")
+                    .foregroundStyle(.inkSoft)
+                Button("New study") { onNew(StudyDraft()) }
+                    .buttonStyle(StudyButtonStyle(color: .action))
+                    .padding(.top, 8)
+                NavigationLink("See an example result", value: ExampleRoute())
+                    .buttonStyle(StudyButtonStyle())
+            }
+            .card()
+
+            Text("Or start from one of these")
+                .font(.subheadline)
+                .foregroundStyle(.inkSoft)
+                .padding(.horizontal, 4)
                 .padding(.top, 4)
-            NavigationLink("See an example result", value: ExampleRoute())
-                .buttonStyle(StudyButtonStyle())
+            VStack(spacing: 0) {
+                ForEach(StudyDraft.examples.indices, id: \.self) { index in
+                    Button { onNew(StudyDraft.examples[index]) } label: {
+                        HStack(spacing: 12) {
+                            StudyExampleLabel(example: StudyDraft.examples[index], colorIndex: index)
+                            Spacer(minLength: 0)
+                            CardChevron()
+                        }
+                        .padding(.vertical, 12)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    if index < StudyDraft.examples.count - 1 { Divider() }
+                }
+            }
+            .padding(.horizontal, 16)
+            .card(padding: 0)
         }
-        .studyPanel()
     }
 }
 
@@ -164,12 +217,16 @@ private struct DayLogCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Full-day journal").font(.headline)
-            Text(status).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Full-day journal").font(.headline)
+                Text(status)
+                    .font(.subheadline)
+                    .foregroundStyle(.inkSoft)
+            }
             NavigationLink(manager.isTimerRunning ? "Open the journal" : "What were you doing?", value: DayLogRoute())
                 .buttonStyle(StudyButtonStyle())
         }
-        .studyPanel()
+        .card()
     }
 }

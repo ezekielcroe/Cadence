@@ -17,19 +17,20 @@ struct PromptRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(prompt.summary())
+                    .foregroundStyle(Color.ink)
                 Text(prompt.responseText)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                 if let problem {
                     Label(problem.text, systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.amber)
                 }
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.inkFaint)
                 .accessibilityHidden(true)
         }
         .multilineTextAlignment(.leading)
@@ -57,32 +58,34 @@ struct StudyPromptsPanel: View {
         let prompts = study.prompts
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Prompts").font(.headline)
+                Text("Prompts")
+                    .font(.headline)
+                    .foregroundStyle(Color.ink)
                 if prompts.isEmpty {
                     Text(StudyPrompt.introduction)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             }
-            .padding(.vertical, 11)
+            .padding(.vertical, 12)
             ForEach(prompts) { prompt in
                 Divider()
                 Button { editing = PromptEdit(prompt: prompt, isNew: false) } label: {
                     PromptRow(prompt: prompt, problem: access.problem(with: prompt, among: studies))
                 }
                 .buttonStyle(.plain)
-                .padding(.vertical, 11)
+                .padding(.vertical, 12)
             }
             if prompts.count < StudyPrompt.mostPerStudy {
                 Divider()
                 Button("Add a prompt", systemImage: "plus") {
                     editing = PromptEdit(prompt: .suggested(for: study), isNew: true)
                 }
-                .padding(.vertical, 11)
+                .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             }
         }
         .padding(.horizontal, 16)
-        .studyPanel(padding: 0)
+        .card(padding: 0)
         .task(id: scenePhase) { await access.refresh() }
         .sheet(item: $editing) { edit in
             PromptEditorView(edit: edit, isTimed: study.kind == .timer, studyID: study.id) {
@@ -111,7 +114,7 @@ struct DraftPromptsSection: View {
                     PromptRow(prompt: prompt.settled(isTimed: draft.kind == .timer),
                               problem: access.problem(with: prompt, among: studies))
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.ink)
             }
             .onDelete { draft.prompts.remove(atOffsets: $0) }
             if draft.prompts.count < StudyPrompt.mostPerStudy {
@@ -122,6 +125,7 @@ struct DraftPromptsSection: View {
         } footer: {
             if draft.prompts.isEmpty {
                 Text("Optional. \(StudyPrompt.introduction)")
+                    .foregroundStyle(.inkSoft)
             }
         }
     }

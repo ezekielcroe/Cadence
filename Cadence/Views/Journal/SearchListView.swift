@@ -58,7 +58,7 @@ struct SearchListView: View {
             if matches.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
-                Section(header: Text("\(matches.count) note\(matches.count == 1 ? "" : "s")")) {
+                Section(header: Text("\(matches.count) note\(matches.count == 1 ? "" : "s")").sectionTitleStyle()) {
                     ForEach(matches) { remark in
                         NavigationLink(value: EntryRoute(blockID: remark.timeBlockID)) {
                         VStack(alignment: .leading, spacing: 6) {
@@ -67,7 +67,7 @@ struct SearchListView: View {
                             HStack {
                                 Text(remark.timestamp.formatted(date: .abbreviated, time: .shortened))
                                     .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(.inkSoft)
                                 
                                 Spacer()
                                 
@@ -78,12 +78,8 @@ struct SearchListView: View {
                                             .frame(width: 8, height: 8)
                                         Text(b.activityName)
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(.inkSoft)
                                     }
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Color(.systemGray6))
-                                    .cornerRadius(4)
                                 }
                             }
                             
@@ -93,19 +89,7 @@ struct SearchListView: View {
                             
                             // Tags
                             if !remark.tags.isEmpty {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack {
-                                        ForEach(remark.tags, id: \.self) { tag in
-                                            Text("#\(tag)")
-                                                .font(.caption2)
-                                                .foregroundStyle(.blue)
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 2)
-                                                .background(Color.blue.opacity(0.1))
-                                                .cornerRadius(4)
-                                        }
-                                    }
-                                }
+                                TagChipRow(tags: remark.tags)
                             }
                         }
                         .padding(.vertical, 4)
@@ -114,6 +98,7 @@ struct SearchListView: View {
                 }
             }
         }
+        .paper()
         .listStyle(.insetGrouped)
         .onAppear { populateBlockCache() }
         .onChange(of: matches.count) { _, _ in populateBlockCache() }

@@ -2,7 +2,8 @@
 //  TagChipRow.swift
 //  Cadence
 //
-//  A row of #tag chips, shared by notes and entries.
+//  A row of #tags, shared by notes and entries. They can't be tapped, so
+//  they are plain text.
 //
 
 import SwiftUI
@@ -12,20 +13,16 @@ struct TagChipRow: View {
     var maxVisible: Int = 3
     
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             ForEach(tags, id: \.self) { tag in
                 Text("#\(tag)")
                     .font(.caption)
-                    .foregroundStyle(.blue)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Color.blue.opacity(0.1))
-                    .cornerRadius(6)
+                    .foregroundStyle(.inkSoft)
             }
             if tags.count > maxVisible {
                 Text("+\(tags.count - maxVisible)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(.inkSoft)
             }
         }
     }

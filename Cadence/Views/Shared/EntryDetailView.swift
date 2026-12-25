@@ -20,6 +20,7 @@ struct EntryDetailView: View {
     @State private var editorTarget: JournalEditorTarget?
     @State private var editingBlock: TimeBlock?
     @State private var showingDeleteConfirm = false
+    @State private var noteToDelete: Remark?
 
     let blockID: UUID
 
@@ -49,6 +50,14 @@ struct EntryDetailView: View {
                            conflictDetector: ConflictDetector(modelContext: modelContext),
                            onSave: { modelContext.saveOrLog() })
         }
+        .confirmationDialog("Delete this note?", isPresented: isConfirmingNoteDelete,
+                            titleVisibility: .visible, presenting: noteToDelete) { note in
+            Button("Delete Note", role: .destructive) {
+                RemarkStore.deleteNote(note, in: modelContext)
+            }
+        } message: { _ in
+            Text("The entry stays.")
+        }
         .confirmationDialog("Delete this entry?", isPresented: $showingDeleteConfirm,
                             titleVisibility: .visible) {
             Button("Delete Entry", role: .destructive) {
@@ -65,6 +74,10 @@ struct EntryDetailView: View {
         }
     }
 
+    private var isConfirmingNoteDelete: Binding<Bool> {
+        Binding(get: { noteToDelete != nil }, set: { if !$0 { noteToDelete = nil } })
+    }
+
     // MARK: - Content
 
     private func content(_ block: TimeBlock) -> some View {
@@ -73,27 +86,26 @@ struct EntryDetailView: View {
                 header(block)
             }
 
-            Section("Notes") {
+            Section {
                 ForEach(notes) { note in
                     Button {
                         editorTarget = .editNote(remarkID: note.id)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(note.text)
-                                .foregroundStyle(.primary)
+                                .foregroundStyle(Color.ink)
                                 .multilineTextAlignment(.leading)
                             Text("Written \(note.timestamp.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                                .font(.caption)
+                                .foregroundStyle(.inkFaint)
                         }
                         .padding(.vertical, 2)
                     }
                     .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            RemarkStore.deleteNote(note, in: modelContext)
-                        } label: {
+                        Button { noteToDelete = note } label: {
                             Label("Delete", systemImage: "trash")
                         }
+                        .tint(.red)
                     }
                 }
 
@@ -102,6 +114,8 @@ struct EntryDetailView: View {
                 } label: {
                     Label(notes.isEmpty ? "Add a note" : "Add another note", systemImage: "square.and.pencil")
                 }
+            } header: {
+                SectionTitle("Notes")
             }
 
             Section {
@@ -116,18 +130,21 @@ struct EntryDetailView: View {
                     } label: {
                         Label("Delete Entry", systemImage: "trash")
                     }
+                    .tint(.red)
                 } else {
                     Label("This timer is still running. Stop it in the full-day journal to edit it.",
                           systemImage: "timer")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             } footer: {
                 if BlockDeletion.canDelete(block) {
                     Text("Edit Times & Activity also lets you split this entry in two.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
         }
+        .paper()
     }
 
     private func header(_ block: TimeBlock) -> some View {
@@ -135,21 +152,21 @@ struct EntryDetailView: View {
             Circle()
                 .fill(Color(hex: block.activityColor))
                 .frame(width: 14, height: 14)
-                .padding(.top, 5)
+                .padding(.top, 4)
             VStack(alignment: .leading, spacing: 4) {
                 Text(block.activityName)
                     .font(.title3.weight(.semibold))
                 Text(block.startTime.formatted(date: .complete, time: .omitted))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                 Text(timeRange(block))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                     .monospacedDigit()
                 if block.pauseCount > 0 {
-                    Text("Paused \(block.pauseCount)× · \(block.pauseDuration.formattedDuration) in total")
+                    Text("Paused \(block.pauseCount)× · \(block.pauseDuration.briefDuration) in total")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.inkFaint)
                 }
             }
         }
@@ -159,10 +176,10 @@ struct EntryDetailView: View {
     private func timeRange(_ block: TimeBlock) -> String {
         let start = block.startTime.formatted(DayLabel.time)
         guard let end = block.endTime else {
-            return "Since \(start) · running · \(block.duration.formattedDuration)"
+            return "Since \(start) · running · \(block.duration.briefDuration)"
         }
         let crossesDay = !Calendar.current.isDate(block.startTime, inSameDayAs: end)
         let endText = crossesDay ? end.formatted(date: .abbreviated, time: .shortened) : end.formatted(DayLabel.time)
-        return "\(start)–\(endText) · \(block.duration.formattedDuration)"
+        return "\(start)–\(endText) · \(block.duration.briefDuration)"
     }
 }

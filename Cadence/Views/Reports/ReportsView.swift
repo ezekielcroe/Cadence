@@ -19,13 +19,14 @@ struct ReportsView: View {
     @State private var showingTimesheet = false
     /// Off: no unaccounted time, fragmentation score or red/green judgement.
     @AppStorage(Accountability.key) private var accountable = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     let reportGenerator = ReportGenerator()
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 16) {
                     Picker("Period", selection: $selectedPeriod) {
                         ForEach(ReportGenerator.ReportPeriod.allCases, id: \.self) { period in
                             Text(period.displayName).tag(period)
@@ -44,8 +45,10 @@ struct ReportsView: View {
                         )
                     }
                 }
+                .foregroundStyle(Color.ink)
                 .padding(.vertical)
             }
+            .paper()
             .navigationTitle("Insights")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -81,19 +84,20 @@ struct ReportsView: View {
     @ViewBuilder
     private func reportContent(_ report: ReportGenerator.Report) -> some View {
         // Summary cards
-        HStack(spacing: 12) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             SummaryCard(
                 title: "Tracked",
-                value: report.totalDuration.formattedDuration,
+                value: report.totalDuration.briefDuration,
                 icon:  "clock.badge.checkmark.fill",
-                color: .blue
+                color: .amber
             )
             if accountable {
                 SummaryCard(
                     title: "Unaccounted",
-                    value: max(0, report.unaccountedDuration).formattedDuration,
+                    value: max(0, report.unaccountedDuration).briefDuration,
                     icon:  "questionmark.circle",
-                    color: .orange
+                    color: .amber
                 )
             } else {
                 let noteCount = remarksForPeriod(report.period).count
@@ -101,7 +105,7 @@ struct ReportsView: View {
                     title: "Notes",
                     value: "\(noteCount)",
                     icon:  "text.bubble.fill",
-                    color: .indigo
+                    color: .dusk
                 )
             }
         }
@@ -193,7 +197,7 @@ struct ActivityBreakdownCard: View {
                 Spacer()
                 Text("\(breakdown.count) activities")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
 
             // Mini donut overview
@@ -224,13 +228,13 @@ struct ActivityBreakdownCard: View {
                             .font(.subheadline)
                             .lineLimit(1)
                         Spacer()
-                        Text(item.duration.formattedDuration)
+                        Text(item.duration.briefDuration)
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .monospacedDigit()
                         Text("(\(Int(pct * 100))%)")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                             .monospacedDigit()
                             .frame(width: 40, alignment: .trailing)
                     }
@@ -239,32 +243,31 @@ struct ActivityBreakdownCard: View {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
                             Capsule()
-                                .fill(Color(.systemGray5))
-                                .frame(height: 6)
+                                .fill(Color.well)
+                                .frame(height: 8)
                             Capsule()
                                 .fill(Color(hex: item.color))
-                                .frame(width: geo.size.width * CGFloat(pct), height: 6)
+                                .frame(width: geo.size.width * CGFloat(pct), height: 8)
                         }
                     }
-                    .frame(height: 6)
+                    .frame(height: 8)
                 }
             }
 
             if breakdown.count > 6 {
                 Button {
-                    withAnimation { showAll.toggle() }
+                    withAnimation(.quick) { showAll.toggle() }
                 } label: {
                     Text(showAll ? "Show Less" : "Show All \(breakdown.count) Activities")
                         .font(.caption)
                         .fontWeight(.medium)
+                        .foregroundStyle(Color.accent)
                         .frame(maxWidth: .infinity, alignment: .center)
                 }
                 .padding(.top, 4)
             }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 
@@ -325,11 +328,7 @@ struct RemarksExplorerCard: View {
                 Spacer()
                 Text("\(filteredRemarks.count)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Color(.systemGray5))
-                    .cornerRadius(8)
+                    .foregroundStyle(.inkSoft)
             }
 
             // Filter chips
@@ -341,9 +340,9 @@ struct RemarksExplorerCard: View {
                             FilterChip(
                                 label: "All Activities",
                                 isSelected: selectedActivity == nil,
-                                color: .primary
+                                color: .ink
                             ) {
-                                withAnimation { selectedActivity = nil }
+                                withAnimation(.quick) { selectedActivity = nil }
                             }
 
                             ForEach(availableActivities, id: \.self) { name in
@@ -354,7 +353,7 @@ struct RemarksExplorerCard: View {
                                     isSelected: selectedActivity == name,
                                     color: color
                                 ) {
-                                    withAnimation {
+                                    withAnimation(.quick) {
                                         selectedActivity = selectedActivity == name ? nil : name
                                     }
                                 }
@@ -370,18 +369,18 @@ struct RemarksExplorerCard: View {
                             FilterChip(
                                 label: "All Tags",
                                 isSelected: selectedTag == nil,
-                                color: .blue
+                                color: .accent
                             ) {
-                                withAnimation { selectedTag = nil }
+                                withAnimation(.quick) { selectedTag = nil }
                             }
 
                             ForEach(availableTags, id: \.self) { tag in
                                 FilterChip(
                                     label: "#\(tag)",
                                     isSelected: selectedTag == tag,
-                                    color: .blue
+                                    color: .accent
                                 ) {
-                                    withAnimation {
+                                    withAnimation(.quick) {
                                         selectedTag = selectedTag == tag ? nil : tag
                                     }
                                 }
@@ -393,36 +392,44 @@ struct RemarksExplorerCard: View {
 
             // Remark list
             if filteredRemarks.isEmpty {
-                Text("No remarks match the selected filters.")
-                    .font(.subheadline)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 12)
+                VStack(spacing: 12) {
+                    Text("No remarks match these filters.")
+                        .font(.subheadline)
+                        .foregroundStyle(.inkSoft)
+                    Button("Clear filters") {
+                        withAnimation(.quick) {
+                            selectedActivity = nil
+                            selectedTag = nil
+                        }
+                    }
+                    .buttonStyle(StudyButtonStyle(isCompact: true))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
             } else {
                 ForEach(displayRemarks) { remark in
                     remarkRow(remark)
 
                     if remark.id != displayRemarks.last?.id {
-                        Divider().padding(.leading, 13)
+                        Divider().padding(.leading, 12)
                     }
                 }
 
                 if filteredRemarks.count > 8 {
                     Button {
-                        withAnimation { showAll.toggle() }
+                        withAnimation(.quick) { showAll.toggle() }
                     } label: {
                         Text(showAll ? "Show Less" : "Show All \(filteredRemarks.count) Remarks")
                             .font(.caption)
                             .fontWeight(.medium)
+                            .foregroundStyle(Color.accent)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
                     .padding(.top, 4)
                 }
             }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 
     // MARK: - Remark Row
@@ -442,18 +449,18 @@ struct RemarksExplorerCard: View {
                     if let block = blockLookup[remark.timeBlockID] {
                         Text(block.activityName)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                     }
                     Spacer()
                     Text(remark.timestamp.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.caption)
+                        .foregroundStyle(.inkSoft)
                         .monospacedDigit()
                 }
 
                 Text(remark.text)
                     .font(.subheadline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.ink)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if !remark.tags.isEmpty {
@@ -475,17 +482,13 @@ struct FilterChip: View {
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(.caption)
+                .font(.subheadline)
                 .fontWeight(isSelected ? .semibold : .regular)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(isSelected ? color.opacity(0.15) : Color(.systemGray5))
-                .foregroundStyle(isSelected ? color : .secondary)
-                .cornerRadius(16)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(isSelected ? color.opacity(0.4) : Color.clear, lineWidth: 1)
-                )
+                .foregroundStyle(isSelected ? Color.ink : .inkSoft)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(isSelected ? color.opacity(0.14) : .well, in: .capsule)
+                .overlay { Capsule().strokeBorder(isSelected ? color.opacity(0.5) : .clear, lineWidth: 1) }
         }
         .buttonStyle(.plain)
     }
@@ -516,31 +519,29 @@ struct FragmentationCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(format: "%.1f", fragmentation.switchesPerHour))
                         .font(.title3)
-                        .fontWeight(.bold)
+                        .fontWeight(.semibold)
                         .monospacedDigit()
                     Text("switches / hr")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(fragmentation.averageBlockDuration.formattedDuration)
+                    Text(fragmentation.averageBlockDuration.briefDuration)
                         .font(.title3)
-                        .fontWeight(.bold)
+                        .fontWeight(.semibold)
                         .monospacedDigit()
                     Text("avg block")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             }
 
             Text("Based on context switches and block length across the period.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 
@@ -558,12 +559,11 @@ struct TagBreakdownCard: View {
                 HStack(alignment: .top) {
                     Text("#\(stat.tag)")
                         .font(.subheadline)
-                        .foregroundStyle(.blue)
                         .frame(minWidth: 80, alignment: .leading)
 
                     Text(stat.activities.joined(separator: ", "))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .lineLimit(1)
 
                     Spacer()
@@ -572,7 +572,7 @@ struct TagBreakdownCard: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
 
                 if stat.tag != tags.prefix(8).last?.tag {
@@ -583,14 +583,12 @@ struct TagBreakdownCard: View {
             if tags.count > 8 {
                 Text("+ \(tags.count - 8) more tags this period")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 2)
             }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 
@@ -602,8 +600,8 @@ struct ComparisonCard: View {
     var judging = true
 
     private var totalColor: Color {
-        guard judging else { return .primary }
-        return comparison.durationChange >= 0 ? .green : .red
+        guard judging else { return .ink }
+        return comparison.durationChange >= 0 ? .leaf : .red
     }
 
     var topChanges: [ActivityChange] { Array(comparison.activityChanges.prefix(3)) }
@@ -611,34 +609,32 @@ struct ComparisonCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(.blue)
+                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Color.amber)
                 Text("Compared to \(comparison.comparisonLabel)").font(.headline)
             }
 
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Total Change").font(.caption).foregroundStyle(.secondary)
+                    Text("Total Change").font(.caption).foregroundStyle(.inkSoft)
                     HStack(spacing: 4) {
                         Image(systemName: comparison.durationChange >= 0 ? "arrow.up.right" : "arrow.down.right")
-                        Text(abs(comparison.durationChange).formattedDuration).fontWeight(.semibold)
+                        Text(abs(comparison.durationChange).briefDuration).fontWeight(.semibold)
                     }
                     .foregroundStyle(totalColor)
                 }
                 Spacer()
                 Text("\(comparison.durationChange >= 0 ? "+" : "")\(String(format: "%.1f", comparison.percentageChange))%")
-                    .font(.title3).fontWeight(.bold)
+                    .font(.title3).fontWeight(.semibold)
                     .foregroundStyle(totalColor)
             }
 
             if !topChanges.isEmpty {
                 Divider()
-                Text("Biggest Changes").font(.subheadline).foregroundStyle(.secondary)
+                Text("Biggest Changes").font(.subheadline).foregroundStyle(.inkSoft)
                 ForEach(topChanges) { ActivityChangeRow(change: $0, judging: judging) }
             }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 
@@ -647,11 +643,11 @@ struct ActivityChangeRow: View {
     var judging = true
 
     private var color: Color {
-        guard judging else { return .secondary }
+        guard judging else { return .inkSoft }
         switch change.goal {
-        case .increase: return change.change > 0 ? .green : .red
-        case .decrease: return change.change > 0 ? .red : .green
-        case .neutral:  return .secondary
+        case .increase: return change.change > 0 ? .leaf : .red
+        case .decrease: return change.change > 0 ? .red : .leaf
+        case .neutral:  return .inkSoft
         }
     }
 
@@ -663,7 +659,7 @@ struct ActivityChangeRow: View {
                 Text(change.name).font(.caption).fontWeight(.medium)
             }
             Spacer()
-            Text(abs(change.change).formattedDuration)
+            Text(abs(change.change).briefDuration)
                 .font(.caption).monospacedDigit().foregroundStyle(color)
         }
     }
@@ -679,14 +675,12 @@ struct SummaryCard: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: icon).font(.title2).foregroundStyle(color)
-            Text(value).font(.title3).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.8)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Image(systemName: icon).font(.title2).foregroundStyle(color).frame(minHeight: 32)
+            Text(value).font(.title3).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(.caption).foregroundStyle(.inkSoft)
         }
         .frame(maxWidth: .infinity)
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 

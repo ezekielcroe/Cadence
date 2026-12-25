@@ -69,10 +69,10 @@ struct JournalSettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Intentions and reflections open and close each day in the full-day journal.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                     Text("Enable notifications to get a gentle daily prompt for each.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .padding(.vertical, 4)
             }
@@ -94,8 +94,10 @@ struct JournalSettingsView: View {
                 }
             } header: {
                 Label("Morning Intention", systemImage: "sun.horizon.fill")
+                    .sectionTitleStyle()
             } footer: {
                 Text("A daily reminder to write what you want to accomplish today.")
+                    .foregroundStyle(.inkSoft)
             }
 
             // MARK: Evening
@@ -115,10 +117,13 @@ struct JournalSettingsView: View {
                 }
             } header: {
                 Label("Evening Reflection", systemImage: "moon.stars.fill")
+                    .sectionTitleStyle()
             } footer: {
                 Text("A daily reminder to reflect on how the day went.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .navigationTitle("Intention & Reflection")
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -39,9 +39,10 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("How studies work, and what each part of Cadence does.")
+                        .foregroundStyle(.inkSoft)
                 }
 
-                Section("General") {
+                Section {
                     Picker("Appearance", selection: $appTheme) {
                         ForEach(AppTheme.allCases) { theme in
                             Text(theme.rawValue).tag(theme)
@@ -57,6 +58,8 @@ struct SettingsView: View {
                     } label: {
                         Label("Notifications", systemImage: "bell.fill")
                     }
+                } header: {
+                    SectionTitle("General")
                 }
 
                 if journalOn {
@@ -68,6 +71,7 @@ struct SettingsView: View {
                         }
                     } footer: {
                         Text("Activity sets, unlogged time, reminders and the timer.")
+                            .foregroundStyle(.inkSoft)
                     }
                 }
 
@@ -81,10 +85,13 @@ struct SettingsView: View {
                     Text(journalOn
                          ? "Create or restore a backup, export the journal as CSV, or archive old records. Timesheet PDFs are exported from Insights."
                          : "Create a backup, or restore one.")
+                        .foregroundStyle(.inkSoft)
                 }
 
                 AboutSection()
             }
+            .labelStyle(WarmIconLabelStyle())
+            .paper()
             .navigationTitle("Settings")
         }
     }
@@ -95,7 +102,7 @@ private struct AboutSection: View {
     private static let privacyPolicy = URL(string: "https://github.com/ezekielcroe/Cadence/blob/main/Privacy_policy.md")!
 
     var body: some View {
-        Section("About") {
+        Section {
             LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
             Link(destination: Self.privacyPolicy) {
                 LabeledContent {
@@ -106,6 +113,8 @@ private struct AboutSection: View {
                 }
             }
             .accessibilityHint("Opens in your browser")
+        } header: {
+            SectionTitle("About")
         }
     }
 }
@@ -120,22 +129,23 @@ struct TimerDisplaySettingsView: View {
             Section {
                 Toggle("Keep Screen On While Tracking", isOn: $keepScreenOn)
             } header: {
-                Text("Display")
+                SectionTitle("Display")
             } footer: {
                 Text("Prevents auto-lock while an activity is being tracked. Automatically re-enables when you stop tracking.")
+                    .foregroundStyle(.inkSoft)
             }
 
             if keepScreenOn {
                 Section {
                     HStack(spacing: 12) {
                         Image(systemName: "battery.50")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.amber)
                             .font(.title3)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Battery Impact")
                                 .font(.subheadline).fontWeight(.medium)
                             Text("Keeping the screen on uses more battery. Consider plugging in during long sessions.")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(.inkSoft)
                         }
                     }
                     .padding(.vertical, 4)
@@ -152,11 +162,12 @@ struct TimerDisplaySettingsView: View {
                     Text("The screen turns off automatically when you stop tracking or when no activity is active.")
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
             } header: {
-                Text("About")
+                SectionTitle("About")
             }
         }
+        .paper()
         .navigationTitle("Timer & Display")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -189,16 +200,19 @@ struct NotificationSettingsView: View {
                     }
             } footer: {
                 Text("With these off, studies can’t prompt you. The daily check still waits on Today, and prompts that log without asking carry on.")
+                    .foregroundStyle(.inkSoft)
             }
 
             if notificationsEnabled {
-                Section("What You'll Receive") {
+                Section {
                     Label("Prompts you’ve added to your studies", systemImage: "bell")
                     Label("The daily check for any you missed", systemImage: "checklist")
                     if journalOn {
                         Label("The end of a session timer, with a sound, even while Cadence is closed", systemImage: "timer")
                         Label("Your activity set changing on a schedule", systemImage: "arrow.triangle.swap")
                     }
+                } header: {
+                    SectionTitle("What You'll Receive")
                 }
             }
 
@@ -224,16 +238,19 @@ struct NotificationSettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Inactivity Reminder")
+                    SectionTitle("Inactivity Reminder")
                 } footer: {
                     if inactivityEnabled {
                         Text("If nothing is logged for \(inactivityInterval.formattedDuration) after your last entry, and no timer is running, you'll get a nudge to log what you've been doing.")
+                            .foregroundStyle(.inkSoft)
                     } else {
                         Text("Get a reminder when you haven't logged any activity for a while. Helpful if you tend to forget to track.")
+                            .foregroundStyle(.inkSoft)
                     }
                 }
             }
         }
+        .paper()
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { checkNotificationPermission() }
@@ -298,7 +315,7 @@ struct InterfaceSettingsView: View {
             Section {
                 Text("Customize how the app feels when you interact with it.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
 
             Section {
@@ -321,11 +338,13 @@ struct InterfaceSettingsView: View {
                     }
                 }
             } header: {
-                Text("Haptic Feedback")
+                SectionTitle("Haptic Feedback")
             } footer: {
                 Text("Haptics fire when you tap activity buttons, start/stop tracking, and when a timer completes.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .navigationTitle("Interface")
         .navigationBarTitleDisplayMode(.inline)
     }

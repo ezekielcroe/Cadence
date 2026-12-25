@@ -331,6 +331,11 @@ extension TimeInterval {
         return          String(format: "%ds", s)
     }
 
+    /// For time that's over, where seconds say nothing: "35m", not "35m 0s".
+    var briefDuration: String {
+        self < 60 ? formattedDuration : ((self / 60).rounded() * 60).formattedDuration.replacingOccurrences(of: "m 0s", with: "m")
+    }
+
     var detailedFormattedDuration: String {
         let clamped = max(0, self)
         let h = Int(clamped)/3600, m = Int(clamped)/60%60, s = Int(clamped)%60

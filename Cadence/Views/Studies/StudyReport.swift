@@ -12,31 +12,38 @@ struct StudyReport: View {
     let question: String
     let finding: String
     let progress: StudyProgress
+    let symbol: String
     let colorIndex: Int
     let facts: [StudyFact]
     var entriesRoute: StudyEntriesRoute?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            StudyHeadline(question: question, finding: finding)
+        VStack(alignment: .leading, spacing: 16) {
+            StudyHeadline(question: question, finding: finding, symbol: symbol, colorIndex: colorIndex)
             if progress.entryCount > 0 {
                 StudyChart(progress: progress, colorIndex: colorIndex)
             }
             StudyFactList(facts: facts, entriesRoute: entriesRoute)
         }
+        .foregroundStyle(Color.ink)
     }
 }
 
 private struct StudyHeadline: View {
     let question: String
     let finding: String
+    let symbol: String
+    let colorIndex: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(question)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                StudyEmblem(symbol: symbol, colorIndex: colorIndex)
+                Text(question)
+                    .foregroundStyle(.inkSoft)
+            }
             Text(finding)
-                .font(.title.bold())
+                .font(.title.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, 4)
@@ -52,9 +59,9 @@ private struct StudyFactList: View {
             ForEach(facts) { fact in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(fact.title).font(.headline)
-                    Text(fact.text).foregroundStyle(.secondary)
+                    Text(fact.text).foregroundStyle(.inkSoft)
                 }
-                .padding(.vertical, 11)
+                .padding(.vertical, 12)
                 .accessibilityElement(children: .combine)
                 if fact.id != facts.last?.id || entriesRoute != nil { Divider() }
             }
@@ -63,18 +70,15 @@ private struct StudyFactList: View {
                     HStack {
                         Text("All entries")
                         Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
+                        CardChevron()
                     }
-                    .padding(.vertical, 13)
+                    .padding(.vertical, 16)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 16)
-        .studyPanel(padding: 0)
+        .card(padding: 0)
     }
 }

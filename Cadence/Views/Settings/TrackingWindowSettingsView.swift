@@ -40,17 +40,20 @@ struct TrackingWindowSettingsView: View {
                 Toggle("Limit accountable hours", isOn: $window.isEnabled)
             } footer: {
                 Text("Off: every hour of the day counts, so blank time anywhere can be marked as unlogged. On: only the hours below are checked, and the full-day journal's clock never starts before them. Anything you log outside these hours is kept and shown; it is just never asked for. Unlogged time is only marked when Call Out Unlogged Time is on in Settings.")
+                    .foregroundStyle(.inkSoft)
             }
 
             if window.isEnabled {
-                Section("Hours") {
+                Section {
                     DatePicker("From", selection: startDate, displayedComponents: .hourAndMinute)
                     DatePicker("To", selection: endDate, displayedComponents: .hourAndMinute)
                     if window.isOvernight {
                         Label("Window crosses midnight", systemImage: "moon")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSoft)
                     }
+                } header: {
+                    SectionTitle("Hours")
                 }
 
                 Section {
@@ -65,7 +68,7 @@ struct TrackingWindowSettingsView: View {
                                     .font(.caption).fontWeight(.medium)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 8)
-                                    .background(selected ? Color.accentColor : Color(.systemGray5))
+                                    .background(selected ? Color.action : .well)
                                     .foregroundStyle(selected ? .white : .primary)
                                     .cornerRadius(8)
                             }
@@ -73,12 +76,14 @@ struct TrackingWindowSettingsView: View {
                         }
                     }
                 } header: {
-                    Text("Days")
+                    SectionTitle("Days")
                 } footer: {
                     Text("No days selected means every day.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
         }
+        .paper()
         .navigationTitle("Accountable Hours")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: window) { _, newValue in newValue.save() }

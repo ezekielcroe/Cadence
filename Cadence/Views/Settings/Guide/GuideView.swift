@@ -15,24 +15,31 @@ struct GuideView: View {
 
     var body: some View {
         List {
-            Section("Studies") {
+            Section {
                 GuideLinks(topics: GuideTopic.studies, onNew: onNew)
+            } header: {
+                SectionTitle("Studies")
             }
             if journalOn {
-                Section("Full-day journal") {
+                Section {
                     GuideLinks(topics: GuideTopic.journal, onNew: onNew)
+                } header: {
+                    SectionTitle("Full-day journal")
                 }
             }
             Section {
                 GuideLinks(topics: [.data], onNew: onNew)
             } header: {
-                Text("Your data")
+                SectionTitle("Your data")
             } footer: {
                 if !journalOn {
                     Text("Cadence also has a full-day journal, for labelling all of your time. You can switch it on in Studies, and its guide will appear here.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
         }
+        .labelStyle(WarmIconLabelStyle())
+        .paper()
         .navigationTitle("Guide")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -70,6 +77,7 @@ private struct GuidePage: View {
                 }
             }
         }
+        .paper()
         .navigationTitle(topic.title)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -81,7 +89,7 @@ private struct GuidePointRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(point.title).font(.headline)
-            Text(point.text).foregroundStyle(.secondary)
+            Text(point.text).foregroundStyle(.inkSoft)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -116,13 +124,14 @@ private struct GuideStripSection: View {
                 }
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.inkSoft)
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
         } header: {
-            Text("The days on a study’s card")
+            SectionTitle("The days on a study’s card")
         } footer: {
-            Text("The shaded day is today.")
+            Text("The outlined day is today.")
+                .foregroundStyle(.inkSoft)
         }
     }
 }

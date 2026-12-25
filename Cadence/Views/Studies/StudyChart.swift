@@ -25,7 +25,7 @@ struct StudyChart: View {
                 StudyChartKey(colorIndex: colorIndex).padding(.top, 10)
             }
         }
-        .studyPanel()
+        .card()
     }
 }
 
@@ -129,8 +129,8 @@ private struct StudyDot: View {
 
     var body: some View {
         Circle()
-            .fill(isHollow ? Color(.secondarySystemGroupedBackground) : color)
-            .strokeBorder(isHollow ? color : Color(.secondarySystemGroupedBackground), lineWidth: isHollow ? 2 : 1.5)
+            .fill(isHollow ? Color.card : color)
+            .strokeBorder(isHollow ? color : Color.card, lineWidth: isHollow ? 2 : 1.5)
             .frame(width: 12, height: 12)
     }
 }
@@ -147,8 +147,8 @@ private struct StudyPeakBand: View {
             let width = area.size.width - 2 * AtFraction.inset
             let start = AtFraction.inset + scale.position(ofMinutes: peak.hour * 60) * width
             let band = width / Double(scale.last - scale.first)
-            RoundedRectangle(cornerRadius: 8)
-                .fill(color.opacity(0.16))
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(color.opacity(0.14))
                 .frame(width: band, height: max(0, area.size.height - labelHeight))
                 .offset(x: start, y: labelHeight)
             Text("\(peak.entryCount) of \(total)")
@@ -183,7 +183,7 @@ private struct StudyHourLabels: View {
             }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.inkSoft)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .frame(height: height)
@@ -215,12 +215,12 @@ private struct StudyDurationRows: View {
                                 .frame(width: max(4, day.duration / longest * (area.size.width - 64)), height: 12)
                             Text(StudyText.duration(day.duration))
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.inkSoft)
                                 .fixedSize()
                         }
                         .frame(maxHeight: .infinity)
                     }
-                    .background(Color(.secondarySystemGroupedBackground))
+                    .background(Color.card)
                 }
                 .frame(height: rowHeight)
                 .accessibilityElement(children: .combine)
@@ -248,13 +248,13 @@ private struct StudyChartRow<Marks: View>: View {
                 Spacer(minLength: 0)
             case .logged, .open, .upcoming:
                 ZStack {
-                    Rectangle().fill(.quaternary).frame(height: 1)
+                    Rectangle().fill(Color.ink.opacity(0.1)).frame(height: 1)
                     if day.state == .logged { marks }
                 }
             }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.inkSoft)
         .lineLimit(1)
     }
 }
@@ -270,7 +270,7 @@ private struct StudyChartKey: View {
             VStack(alignment: .leading, spacing: 4) { rows(color) }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.inkSoft)
     }
 
     @ViewBuilder

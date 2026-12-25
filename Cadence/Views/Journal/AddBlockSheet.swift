@@ -80,7 +80,7 @@ struct AddBlockSheet: View {
             Form {
 
                 // MARK: Activity — two-step: pick set, then pick activity
-                Section("Activity") {
+                Section {
                     if let activity = selectedActivity {
                         // Show selected activity with Change button
                         HStack {
@@ -101,7 +101,7 @@ struct AddBlockSheet: View {
                         HStack {
                             Text(set.name)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.inkSoft)
                             Spacer()
                             Button("Back") { selectedSet = nil }
                                 .font(.caption)
@@ -110,7 +110,7 @@ struct AddBlockSheet: View {
                         if activitiesForSelectedSet.isEmpty {
                             Text("No activities in this set")
                                 .font(.subheadline)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.inkFaint)
                         } else {
                             ForEach(activitiesForSelectedSet) { activity in
                                 Button {
@@ -123,7 +123,7 @@ struct AddBlockSheet: View {
                                             .fill(Color(hex: activity.color))
                                             .frame(width: 16, height: 16)
                                         Text(activity.name)
-                                            .foregroundStyle(.primary)
+                                            .foregroundStyle(Color.ink)
                                     }
                                 }
                             }
@@ -136,16 +136,16 @@ struct AddBlockSheet: View {
                             } label: {
                                 HStack {
                                     Text(set.name)
-                                        .foregroundStyle(.primary)
+                                        .foregroundStyle(Color.ink)
                                     Spacer()
                                     if set.isActive {
                                         Image(systemName: "checkmark.circle.fill")
                                             .font(.caption)
-                                            .foregroundStyle(.green)
+                                            .foregroundStyle(Color.leaf)
                                     }
                                     Image(systemName: "chevron.right")
                                         .font(.caption)
-                                        .foregroundStyle(.tertiary)
+                                        .foregroundStyle(.inkFaint)
                                 }
                             }
                         }
@@ -153,13 +153,15 @@ struct AddBlockSheet: View {
                         if activitySets.isEmpty {
                             Text("No activity sets configured")
                                 .font(.subheadline)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.inkFaint)
                         }
                     }
+                } header: {
+                    SectionTitle("Activity")
                 }
 
                 // MARK: Time — full date + time pickers
-                Section("Time") {
+                Section {
                     DatePicker("Start", selection: $startTime, displayedComponents: [.date, .hourAndMinute])
                         .onChange(of: startTime) { _, _ in validate() }
 
@@ -170,9 +172,11 @@ struct AddBlockSheet: View {
                         Text("Duration")
                         Spacer()
                         Text(duration > 0 ? duration.formattedDuration : "—")
-                            .foregroundStyle(duration > 0 ? Color.primary : Color.red)
+                            .foregroundStyle(duration > 0 ? Color.ink : Color.red)
                             .monospacedDigit()
                     }
+                } header: {
+                    SectionTitle("Time")
                 }
 
                 // MARK: Conflicts
@@ -181,7 +185,7 @@ struct AddBlockSheet: View {
                         ForEach(validation.conflicts) { conflict in
                             HStack {
                                 Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(conflict.severity == .blocking ? .red : .orange)
+                                    .foregroundStyle(conflict.severity == .blocking ? .red : Color.amber)
                                 Text(conflict.description)
                                     .font(.subheadline)
                             }
@@ -194,11 +198,13 @@ struct AddBlockSheet: View {
                     TextField("Optional remark… (#tags supported)", text: $remarkText, axis: .vertical)
                         .lineLimit(2...5)
                 } header: {
-                    Text("Remark")
+                    SectionTitle("Remark")
                 } footer: {
                     Text("Saved as a remark attached to this block.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
+            .paper()
             .navigationTitle("Add Block")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

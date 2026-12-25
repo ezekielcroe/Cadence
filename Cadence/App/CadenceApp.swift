@@ -11,6 +11,7 @@ struct CadenceApp: App {
     @Environment(\.scenePhase) private var scenePhase
     
     init() {
+        BarTitles.apply()
         do {
             Accountability.migrateDefaultIfNeeded()
             modelContainer = try CadenceSchema.makeContainer()

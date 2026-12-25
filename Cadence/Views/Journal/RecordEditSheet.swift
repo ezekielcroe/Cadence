@@ -115,7 +115,7 @@ struct QuickEditSheet: View {
                                 Button(action: addRemark) {
                                     Image(systemName: "arrow.up.circle.fill")
                                         .font(.title3)
-                                        .foregroundStyle(.blue)
+                                        .foregroundStyle(Color.accent)
                                 }
                                 .buttonStyle(.plain)
                             } else {
@@ -123,14 +123,14 @@ struct QuickEditSheet: View {
                                     editorTarget = .newNote(blockID: block.id)
                                 } label: {
                                     Image(systemName: "square.and.pencil")
-                                        .foregroundStyle(.blue)
+                                        .foregroundStyle(Color.accent)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Write a longer note")
                             }
                         }
                     } header: {
-                        Text("Notes")
+                        SectionTitle("Notes")
                     }
                     
                     Section {
@@ -140,11 +140,13 @@ struct QuickEditSheet: View {
                             Label("Split Block", systemImage: "scissors")
                         }
                     } header: {
-                        Text("Advanced")
+                        SectionTitle("Advanced")
                     } footer: {
                         Text("Split this block into two separate activities.")
+                            .foregroundStyle(.inkSoft)
                     }
                 }
+                .paper()
             }
             .navigationTitle("Edit Block")
             .navigationBarTitleDisplayMode(.inline)
@@ -209,7 +211,7 @@ struct QuickEditSheet: View {
                 if block.pauseCount > 0 {
                     Text("\(block.pauseCount) pause\(block.pauseCount == 1 ? "" : "s") · \(block.pauseDuration.formattedDuration)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             }
 
@@ -218,12 +220,12 @@ struct QuickEditSheet: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(editedDuration.formattedDuration)
                     .font(.title2)
-                    .fontWeight(.bold)
+                    .fontWeight(.semibold)
                     .monospacedDigit()
                 if hasChanges {
                     Text("Modified")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
+                        .font(.caption)
+                        .foregroundStyle(Color.amber)
                 }
             }
         }
@@ -237,12 +239,12 @@ struct QuickEditSheet: View {
                 if let activity = selectedActivity {
                     if let emoji = activity.emoji { Text(emoji).font(.title3) }
                     Circle().fill(Color(hex: activity.color)).frame(width: 20, height: 20)
-                    Text(activity.name).foregroundStyle(.primary)
+                    Text(activity.name).foregroundStyle(Color.ink)
                 } else {
-                    Text("Select Activity").foregroundStyle(.secondary)
+                    Text("Select Activity").foregroundStyle(.inkSoft)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.inkFaint)
             }
         }
     }
@@ -261,7 +263,7 @@ struct QuickEditSheet: View {
             HStack {
                 Text("End")
                 Spacer()
-                Text("Ongoing").foregroundStyle(.green).fontWeight(.medium)
+                Text("Ongoing").foregroundStyle(Color.leaf).fontWeight(.medium)
             }
         }
 
@@ -269,7 +271,7 @@ struct QuickEditSheet: View {
             Text("Duration")
             Spacer()
             Text(editedDuration > 0 ? editedDuration.formattedDuration : "—")
-                .foregroundStyle(editedDuration > 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.red))
+                .foregroundStyle(editedDuration > 0 ? AnyShapeStyle(Color.inkSoft) : AnyShapeStyle(Color.red))
                 .monospacedDigit()
         }
     }
@@ -282,7 +284,7 @@ struct QuickEditSheet: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: conflict.severity == .blocking
                           ? "xmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(conflict.severity == .blocking ? .red : .orange)
+                        .foregroundStyle(conflict.severity == .blocking ? .red : Color.amber)
                     Text(conflict.description).font(.subheadline)
                         .foregroundStyle(conflict.severity == .blocking ? .red : .primary)
                 }
@@ -403,14 +405,14 @@ struct RemarkRow: View {
             HStack {
                 Text(remark.timestamp.formatted(date: .omitted, time: .shortened))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                     .monospacedDigit()
                 Spacer()
             }
 
             Text(remark.text)
                 .font(.subheadline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
             if !remark.tags.isEmpty {
@@ -479,26 +481,27 @@ struct ActivityPickerSheet: View {
                                             .frame(width: 20, height: 20)
                                             .frame(width: 32)
                                     }
-                                    Text(activity.name).foregroundStyle(.primary)
+                                    Text(activity.name).foregroundStyle(Color.ink)
                                     Spacer()
                                     if selectedActivityID == activity.id {
-                                        Image(systemName: "checkmark").foregroundStyle(.blue)
+                                        Image(systemName: "checkmark").foregroundStyle(Color.accent)
                                     }
                                 }
                             }
                         }
                     } header: {
                         HStack {
-                            Text(group.set.name)
+                            Text(group.set.name).sectionTitleStyle()
                             if group.set.isActive {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.caption)
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(Color.leaf)
                             }
                         }
                     }
                 }
             }
+            .paper()
             .searchable(text: $searchText, prompt: "Search activities")
             .navigationTitle("Choose Activity")
             .navigationBarTitleDisplayMode(.inline)

@@ -11,12 +11,12 @@ import SwiftUI
 enum StudyPalette {
 
     private static let shades: [(deep: String, light: String)] = [
-        ("#5452CF", "#A5A3FF"),
+        ("#C4471D", "#FFA27C"),
         ("#0B7560", "#5FD3B8"),
-        ("#B04A12", "#FF9D66"),
+        ("#5452CF", "#A5A3FF"),
+        ("#8A5A24", "#DCAE76"),
         ("#A2387F", "#F08CCF"),
         ("#1F6FB5", "#7DBDF5"),
-        ("#8A5A24", "#DCAE76"),
     ]
 
     static var size: Int { shades.count }

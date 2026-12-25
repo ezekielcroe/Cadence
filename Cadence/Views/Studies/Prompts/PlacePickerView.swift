@@ -52,7 +52,7 @@ struct PlacePickerView: View {
                 }
             }
             .padding(16)
-            .background(.bar)
+            .background(Color.canvas)
         }
         .navigationTitle("Choose a Place")
         .navigationBarTitleDisplayMode(.inline)
@@ -115,8 +115,8 @@ private struct PlaceMap: View {
         .overlay {
             ZStack {
                 Circle()
-                    .fill(.blue.opacity(0.15))
-                    .stroke(.blue, lineWidth: 1.5)
+                    .fill(Color.action.opacity(0.15))
+                    .stroke(Color.action, lineWidth: 1.5)
                     .frame(width: radius * 2 * pointsPerMetre)
                 Image(systemName: "mappin")
                     .font(.largeTitle)
@@ -152,11 +152,12 @@ private struct PlaceResults: View {
                 VStack(alignment: .leading) {
                     Text(item.name ?? "Unnamed place")
                     if let address = item.placemark.title {
-                        Text(address).font(.caption).foregroundStyle(.secondary)
+                        Text(address).font(.caption).foregroundStyle(.inkSoft)
                     }
                 }
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(Color.ink)
         }
+        .paper()
     }
 }

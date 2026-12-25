@@ -27,33 +27,38 @@ struct StudiesView: View {
                 Section {
                     ForEach(running) { StudyRow(study: $0, earlier: nil) }
                     Button("New study", systemImage: "plus") { onNew(StudyDraft()) }
-                        .foregroundStyle(isFull ? Color(.tertiaryLabel) : .accentColor)
+                        .foregroundStyle(isFull ? Color.inkFaint : .accent)
                         .disabled(isFull)
                 } header: {
-                    Text("Running")
+                    SectionTitle("Running")
                 } footer: {
                     Text(isFull ? StudyText.allRunning
                                 : "Up to three at once, so Today stays short.")
+                        .foregroundStyle(.inkSoft)
                 }
 
-                Section("Finished") {
+                Section {
                     ForEach(finished) { StudyRow(study: $0, earlier: StudyStore.earlier(than: $0, in: studies)) }
                     if finished.isEmpty {
                         NavigationLink("See an example result", value: ExampleRoute())
                     }
+                } header: {
+                    SectionTitle("Finished")
                 }
 
                 Section {
                     Toggle("Full-day journal", isOn: $journalOn)
                         .disabled(journalOn && manager.isTimerRunning)
                 } header: {
-                    Text("Always on")
+                    SectionTitle("Always on")
                 } footer: {
                     Text(journalOn && manager.isTimerRunning
                          ? "A journal timer is running. Stop it before switching the journal off."
                          : "Label your whole day as well. Adds a card to Today, and the Journal and Insights tabs. Switching it off hides them and stops the journal’s reminders. What you’ve logged is kept.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
+            .paper()
             .navigationTitle("Studies")
             .studyDestinations(onNew: onNew)
         }
@@ -63,21 +68,18 @@ struct StudiesView: View {
 private struct StudyRow: View {
     let study: Study
     let earlier: Study?
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let progress = StudyProgress(study)
         NavigationLink(value: StudyRoute(studyID: study.id)) {
             HStack(spacing: 12) {
-                Circle()
-                    .fill(StudyPalette.mark(study.colorIndex, in: scheme))
-                    .frame(width: 12, height: 12)
-                    .accessibilityHidden(true)
+                StudyEmblem(symbol: study.symbol, colorIndex: study.colorIndex)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(study.name)
+                        .foregroundStyle(Color.ink)
                     Text(progress.isFinished ? progress.finding(comparedWith: earlier.map { StudyProgress($0) }) : progress.placeText)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             }
         }

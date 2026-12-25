@@ -127,13 +127,15 @@ struct JournalView: View {
                         accountable: accountable,
                         isSelecting: isSelecting,
                         selectedIDs: $selectedIDs,
-                        actions: actions
+                        actions: actions,
+                        onClearFilters: clearFilters
                     )
                     .id(monthRange.start)
                 } else {
                     SearchListView(searchText: searchText)
                 }
             }
+            .background { Paper() }
             .navigationTitle("Journal")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search notes")
@@ -142,8 +144,8 @@ struct JournalView: View {
                 EntryDetailView(blockID: route.blockID)
             }
             .safeAreaInset(edge: .bottom) { bottomBar }
-            .animation(.snappy(duration: 0.3), value: isSelecting)
-            .animation(.snappy(duration: 0.3), value: lastDeleted.isEmpty)
+            .animation(.quick, value: isSelecting)
+            .animation(.quick, value: lastDeleted.isEmpty)
         }
         .onChange(of: modeRaw) { _, _ in endSelection() }
         .task(id: lastDeletedID) {
@@ -166,7 +168,7 @@ struct JournalView: View {
                           onSave: { modelContext.saveOrLog() })
         }
         .alert("Can't merge these entries", isPresented: $showingMergeError) {
-            Button("OK", role: .cancel) { }
+            Button("Close", role: .cancel) { }
         } message: {
             Text("Only finished entries that follow each other with no blank time between them can be merged.")
         }
@@ -191,14 +193,15 @@ struct JournalView: View {
             if isViewingCurrentMonth {
                 Text(month.formatted(.dateTime.month(.wide).year()))
                     .font(.headline)
+                    .foregroundStyle(Color.ink)
             } else {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.25)) { month = Date() }
+                    withAnimation(.quick) { month = Date() }
                 } label: {
                     HStack(spacing: 6) {
                         Text(month.formatted(.dateTime.month(.abbreviated).year()))
                             .font(.headline)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.ink)
                         Divider().frame(height: 16)
                         Label("This month", systemImage: "arrow.uturn.backward")
                             .font(.subheadline.weight(.semibold))
@@ -223,7 +226,7 @@ struct JournalView: View {
 
     private func changeMonth(by value: Int) {
         endSelection()
-        withAnimation(.easeInOut(duration: 0.25)) {
+        withAnimation(.quick) {
             month = Calendar.current.date(byAdding: .month, value: value, to: month) ?? month
         }
     }
@@ -291,10 +294,7 @@ struct JournalView: View {
             }
             if isFiltering {
                 Divider()
-                Button("Clear Filters", role: .destructive) {
-                    selectedActivity = nil
-                    selectedTag = nil
-                }
+                Button("Clear Filters", role: .destructive, action: clearFilters)
             }
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
@@ -304,16 +304,21 @@ struct JournalView: View {
         .accessibilityLabel("Filter")
     }
 
+    private func clearFilters() {
+        selectedActivity = nil
+        selectedTag = nil
+    }
+
     private func filterChip(_ label: String, icon: String, onClear: @escaping () -> Void) -> some View {
-        Button(action: { withAnimation { onClear() } }) {
+        Button(action: { withAnimation(.quick) { onClear() } }) {
             HStack(spacing: 4) {
-                Image(systemName: icon).font(.caption2)
+                Image(systemName: icon).font(.caption)
                 Text(label).font(.caption).lineLimit(1)
-                Image(systemName: "xmark.circle.fill").font(.caption2)
+                Image(systemName: "xmark.circle.fill").font(.caption)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color.accentColor.opacity(0.12), in: Capsule())
+            .background(Color.accent.opacity(0.12), in: Capsule())
             .foregroundStyle(.tint)
         }
         .buttonStyle(.plain)
@@ -349,7 +354,7 @@ struct JournalView: View {
             HStack(spacing: 12) {
                 Text(selectedIDs.isEmpty ? "Select entries" : "\(selectedIDs.count) selected")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                 Spacer()
                 Button {
                     if canMerge { merge(blocks) } else { showingMergeError = true }
@@ -367,11 +372,10 @@ struct JournalView: View {
                 .disabled(blocks.isEmpty)
             }
             .buttonStyle(.bordered)
-            .padding(12)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .card(padding: 12)
             .padding(.horizontal)
             .padding(.bottom, 8)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.banner)
         } else if !lastDeleted.isEmpty {
             UndoToast(label: lastDeleted.count == 1
                       ? "Deleted \(lastDeleted[0].activityName)"
@@ -379,7 +383,7 @@ struct JournalView: View {
                 for deleted in lastDeleted { BlockDeletion.restore(deleted, in: modelContext) }
                 lastDeleted = []
             }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.banner)
         }
     }
 
@@ -432,13 +436,15 @@ private struct JournalMonthList: View {
     let isSelecting: Bool
     @Binding var selectedIDs: Set<UUID>
     let actions: DayPageActions
+    let onClearFilters: () -> Void
 
     private let start: Date
     private let end: Date
 
     init(start: Date, end: Date, mode: JournalView.JournalMode,
          activityName: String?, names: ActivityNames, tag: String?, accountable: Bool,
-         isSelecting: Bool, selectedIDs: Binding<Set<UUID>>, actions: DayPageActions) {
+         isSelecting: Bool, selectedIDs: Binding<Set<UUID>>, actions: DayPageActions,
+         onClearFilters: @escaping () -> Void) {
         self.start = start
         self.end = end
         self.mode = mode
@@ -449,6 +455,7 @@ private struct JournalMonthList: View {
         self.isSelecting = isSelecting
         self._selectedIDs = selectedIDs
         self.actions = actions
+        self.onClearFilters = onClearFilters
 
         let distantFuture = Date.distantFuture
         let notesFrom = Calendar.current.date(byAdding: .day, value: -1, to: start)!
@@ -499,10 +506,12 @@ private struct JournalMonthList: View {
 
             if visible.isEmpty {
                 emptyState
+                    .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
         }
-        .listStyle(.plain)
+        .paper()
+        .listStyle(.insetGrouped)
     }
 
     // MARK: - A day
@@ -534,8 +543,8 @@ private struct JournalMonthList: View {
         if page.items.isEmpty && !filtering {
             Text("Nothing logged")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
-                .padding(.leading, 68)
+                .foregroundStyle(.inkFaint)
+                .padding(.leading, 84)
                 .journalRow()
         }
 
@@ -601,7 +610,7 @@ private struct JournalMonthList: View {
                         Button { actions.editTimes(entry.block) } label: {
                             Label("Edit", systemImage: "slider.horizontal.3")
                         }
-                        .tint(.orange)
+                        .tint(.action)
                     }
                 }
                 .contextMenu {
@@ -625,13 +634,17 @@ private struct JournalMonthList: View {
         VStack(spacing: 10) {
             Image(systemName: "book.closed")
                 .font(.system(size: 32))
-                .foregroundStyle(.quaternary)
+                .foregroundStyle(Color.amber)
             Text(filtering ? "Nothing matches this filter" : "Nothing this month")
+                .font(.headline)
+            Text(filtering ? "Try another month, or see everything again." : "Entries you log in the full-day journal appear here.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(filtering ? "Try another month, or clear the filter." : "Entries you log in the full-day journal appear here.")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.inkSoft)
+                .multilineTextAlignment(.center)
+            if filtering {
+                Button("Clear filters", action: onClearFilters)
+                    .buttonStyle(StudyButtonStyle(isCompact: true))
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)
@@ -645,6 +658,6 @@ private extension View {
     func journalRow() -> some View {
         self
             .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
+            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 16))
     }
 }

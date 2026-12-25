@@ -105,6 +105,7 @@ struct JournalEditorView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
+            .background { Paper() }
             .navigationTitle(context?.navigationTitle ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -148,7 +149,7 @@ struct JournalEditorView: View {
                 if let subtitle = context.subtitle {
                     Text(subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .monospacedDigit()
                 }
             }
@@ -159,15 +160,15 @@ struct JournalEditorView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(quote.label)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
             Text(quote.text)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
                 .lineLimit(4)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.well, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private func earlierNotes(_ notes: [EditorContext.EarlierNote]) -> some View {
@@ -177,12 +178,12 @@ struct JournalEditorView: View {
                     ForEach(notes) { note in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(note.time)
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                                .font(.caption)
+                                .foregroundStyle(.inkFaint)
                                 .monospacedDigit()
                             Text(note.text)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.inkSoft)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -193,7 +194,7 @@ struct JournalEditorView: View {
         } label: {
             Text("\(notes.count) earlier note\(notes.count == 1 ? "" : "s") on this entry")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
         }
     }
 
@@ -210,16 +211,16 @@ struct JournalEditorView: View {
             .font(.caption.weight(.semibold))
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.inkSoft)
         .padding(10)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        .background(Color.well, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private var editor: some View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty, let placeholder = context?.placeholder {
                 Text(placeholder)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.inkFaint)
                     .padding(.top, 8)
                     .padding(.leading, 5)
                     .allowsHitTesting(false)
@@ -244,7 +245,7 @@ struct JournalEditorView: View {
                 .monospacedDigit()
         }
         .font(.caption)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(.inkFaint)
         .padding(.bottom, 6)
     }
 
@@ -381,7 +382,7 @@ struct EditorContext {
     var subtitle: String?
     var colorHex: String?
     var symbol: String?
-    var symbolTint: Color = .secondary
+    var symbolTint: Color = .inkSoft
     var placeholder: String
     var quote: Quote?
     var earlierNotes: [EarlierNote] = []
@@ -397,7 +398,7 @@ struct EditorContext {
         if let block {
             let start = block.startTime.formatted(time)
             if let end = block.endTime {
-                subtitle = "\(start)–\(end.formatted(time)) · \(block.duration.formattedDuration)"
+                subtitle = "\(start)–\(end.formatted(time)) · \(block.duration.briefDuration)"
             } else {
                 subtitle = "Since \(start) · running"
             }
@@ -426,7 +427,7 @@ struct EditorContext {
             title: "What do you want from today?",
             subtitle: dayLabel(day),
             symbol: "sun.horizon.fill",
-            symbolTint: .orange,
+            symbolTint: .amber,
             placeholder: "One thing that would make today a good day…"
         )
     }
@@ -438,7 +439,7 @@ struct EditorContext {
             title: "How did it go?",
             subtitle: [dayLabel(day), summary].compactMap { $0 }.joined(separator: "\n"),
             symbol: "moon.stars.fill",
-            symbolTint: .indigo,
+            symbolTint: .dusk,
             placeholder: "What worked, what didn't, what you'd do differently…",
             quote: intention.isEmpty ? nil : Quote(label: "Your intention", text: intention)
         )

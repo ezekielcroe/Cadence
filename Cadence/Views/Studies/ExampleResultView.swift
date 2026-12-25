@@ -20,23 +20,24 @@ struct ExampleResultView: View {
     var body: some View {
         let progress = StudyProgress(example)
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 16) {
                 Label("An example with made-up entries. Nothing here is saved.", systemImage: "info.circle")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                     .padding(.horizontal, 4)
                 StudyReport(question: example.question, finding: progress.finding(), progress: progress,
-                            colorIndex: example.colorIndex,
+                            symbol: example.symbol, colorIndex: example.colorIndex,
                             facts: progress.facts(cue: example.cue, guess: example.guess, buttonLabel: example.buttonLabel))
                 ExampleStartButton(canStart: StudyStore.running(studies).count < StudyStore.maximumRunning) {
                     onNew(ExampleStudy.draft)
                 }
             }
+            .foregroundStyle(Color.ink)
             .frame(maxWidth: 640)
             .padding()
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.systemGroupedBackground))
+        .paper()
         .navigationTitle("Example Result")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -49,12 +50,12 @@ private struct ExampleStartButton: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button("Start one like this", action: onStart)
-                .buttonStyle(StudyButtonStyle(color: .blue))
+                .buttonStyle(StudyButtonStyle(color: .action))
                 .disabled(!canStart)
             if !canStart {
                 Text(StudyText.allRunning)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
         }
         .padding(.top, 8)

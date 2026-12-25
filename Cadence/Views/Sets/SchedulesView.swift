@@ -23,7 +23,7 @@ struct SchedulesView: View {
             Section {
                 if schedules.isEmpty {
                     Text("No schedules yet")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 ForEach(schedules) { rule in
                     NavigationLink {
@@ -39,8 +39,10 @@ struct SchedulesView: View {
                 }
             } footer: {
                 Text("Schedules switch the active activity set automatically at the times you choose, so the full-day journal shows the right activities.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .listStyle(.insetGrouped)
         .navigationTitle("Schedules")
         .navigationBarTitleDisplayMode(.large)
@@ -76,14 +78,14 @@ struct ScheduleRuleRow: View {
                     Text(rule.name).font(.headline)
                 }
                 Text(rule.timeRangeDisplay)
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.inkSoft)
                 HStack {
                     Text(rule.daysOfWeekDisplay)
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.inkSoft)
                         
                     if rule.linkedSetID != nil {
                         Text("→ \(linkedSetName)")
-                            .font(.caption).foregroundStyle(.blue)
+                            .font(.caption).foregroundStyle(Color.accent)
                     }
                 }
             }
@@ -121,9 +123,11 @@ struct AddScheduleView: View {
             Form {
                 TextField("Name (e.g., 'Work Hours')", text: $name)
 
-                Section("Time Range") {
+                Section {
                     DatePicker("Start Time", selection: $startTime, displayedComponents: .hourAndMinute)
                     DatePicker("End Time",   selection: $endTime,   displayedComponents: .hourAndMinute)
+                } header: {
+                    SectionTitle("Time Range")
                 }
 
                 Section {
@@ -137,7 +141,7 @@ struct AddScheduleView: View {
 
                 Section {
                     if selectedDays.isEmpty {
-                        Text("Every day").foregroundStyle(.secondary)
+                        Text("Every day").foregroundStyle(.inkSoft)
                     }
                     ForEach(daysOfWeek, id: \.0) { day in
                         Toggle(day.1, isOn: Binding(
@@ -149,11 +153,13 @@ struct AddScheduleView: View {
                         ))
                     }
                 } header: {
-                    Text("Days of Week")
+                    SectionTitle("Days of Week")
                 } footer: {
                     Text("Leave all unchecked for every day, or select specific days.")
+                        .foregroundStyle(.inkSoft)
                 }
             }
+            .paper()
             .navigationTitle("New Schedule")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -191,6 +197,7 @@ struct ScheduleEditView: View {
     
     @Bindable var rule: TimeBlockRule
     @State private var selectedDays: Set<Int> = []
+    @State private var isConfirmingDelete = false
 
     let daysOfWeek = [
         (1, "Sunday"), (2, "Monday"), (3, "Tuesday"),
@@ -202,14 +209,14 @@ struct ScheduleEditView: View {
             Section {
                 TextField("Schedule Name", text: $rule.name)
             } header: {
-                Text("Name")
+                SectionTitle("Name")
             }
 
             Section {
                 DatePicker("Start Time", selection: $rule.startTime, displayedComponents: .hourAndMinute)
                 DatePicker("End Time", selection: $rule.endTime, displayedComponents: .hourAndMinute)
             } header: {
-                Text("Time Range")
+                SectionTitle("Time Range")
             }
 
             // MARK: - Set to switch to
@@ -221,9 +228,10 @@ struct ScheduleEditView: View {
                     }
                 }
             } header: {
-                Text("Associated Set")
+                SectionTitle("Associated Set")
             } footer: {
                 Text("While this schedule is active, the full-day journal shows this set's activities.")
+                    .foregroundStyle(.inkSoft)
             }
 
             // MARK: - Schedules & Enabling Toggles
@@ -232,7 +240,7 @@ struct ScheduleEditView: View {
                     Text("Selected Days:")
                     Spacer()
                     Text(selectedDays.isEmpty ? "Every day" : "\(selectedDays.count) days")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 ForEach(daysOfWeek, id: \.0) { day in
                     Toggle(day.1, isOn: Binding(
@@ -245,25 +253,33 @@ struct ScheduleEditView: View {
                     ))
                 }
             } header: {
-                Text("Days of Week")
+                SectionTitle("Days of Week")
             } footer: {
                 Text("Leave all unchecked for every day, or select specific days.")
+                    .foregroundStyle(.inkSoft)
             }
 
             Section {
                 Toggle("Enabled", isOn: $rule.isEnabled)
             } footer: {
                 Text("Disable to temporarily stop this schedule from activating.")
+                    .foregroundStyle(.inkSoft)
             }
 
             Section {
-                Button("Delete Schedule", role: .destructive) {
-                    modelContext.delete(rule)
-                    modelContext.saveOrLog()
-                    dismiss()
-                }
+                Button("Delete Schedule", role: .destructive) { isConfirmingDelete = true }
+                    .confirmationDialog("Delete this schedule?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+                        Button("Delete Schedule", role: .destructive) {
+                            modelContext.delete(rule)
+                            modelContext.saveOrLog()
+                            dismiss()
+                        }
+                    } message: {
+                        Text("The activity set and what you’ve logged are kept.")
+                    }
             }
         }
+        .paper()
         .navigationTitle("Edit Schedule")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

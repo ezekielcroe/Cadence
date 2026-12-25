@@ -31,12 +31,12 @@ struct ActivitySetsView: View {
                                     Text("\(set.activities.count) activit\(set.activities.count == 1 ? "y" : "ies")")
                                 }
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.inkSoft)
                             }
                             Spacer()
                             if set.isActive {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(Color.leaf)
                             }
                         }
                     }
@@ -48,8 +48,10 @@ struct ActivitySetsView: View {
                 }
             } footer: {
                 Text("Each set is a palette of activities for a specific context. The same activity can appear in multiple sets.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .listStyle(.insetGrouped)
         .navigationTitle("Activity Sets")
         .navigationBarTitleDisplayMode(.large)
@@ -103,13 +105,13 @@ struct ActivitySetDetailView: View {
                     }
                 ))
             } header: {
-                Text("Set Info")
+                SectionTitle("Set Info")
             }
 
             Section {
                 if sortedActivities.isEmpty {
                     Text("No activities yet — add some below.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .font(.subheadline)
                 } else {
                     ForEach(sortedActivities) { activity in
@@ -124,14 +126,15 @@ struct ActivitySetDetailView: View {
                             } label: {
                                 Label("Remove", systemImage: "minus.circle")
                             }
-                            .tint(.orange)
+                            .tint(.action)
                         }
                     }
                 }
             } header: {
-                Text("Activities")
+                SectionTitle("Activities")
             } footer: {
                 Text("Swipe left to remove an activity from this set. The activity stays in the library.")
+                    .foregroundStyle(.inkSoft)
             }
 
             Section {
@@ -143,6 +146,7 @@ struct ActivitySetDetailView: View {
                 }
             }
         }
+        .paper()
         .navigationTitle(activitySet.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingAddToSet) {
@@ -195,12 +199,13 @@ struct AddToSetSheet: View {
                                 Spacer()
                                 if selectedIDs.contains(activity.id) {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.blue)
+                                        .foregroundStyle(Color.accent)
                                 }
                             }
                         }
                         .buttonStyle(.plain)
                     }
+                    .paper()
                 }
             }
             .navigationTitle("Add to \(set.name)")
@@ -245,6 +250,7 @@ struct AddActivitySetView: View {
                     TextField("Set Name", text: $name)
                 }
             }
+            .paper()
             .navigationTitle("New Activity Set")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
