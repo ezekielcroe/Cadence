@@ -1,6 +1,7 @@
 # Deslopify report: Cadence
 
-24 December 2026, branch `deslopify/2026-12-24` (from `NewTimeline`, not pushed)
+First pass: 24 December 2026, branch `deslopify/2026-12-24`.
+Second pass: 26 December 2026, branch `studies/first-slice`, before the iPhone Duo changes were committed.
 
 ## Summary
 
@@ -17,6 +18,14 @@ The problems were mostly promises the interface made and the code didn't keep. I
 
 **Not checked:** haptics and notification delivery on a phone, VoiceOver, dark mode, and restoring a backup through the screen itself.
 
+### Second pass
+
+This pass covered the iPhone Duo changes and the code around them. I looked for duplicated code, unused code and names that were hard to follow, then fixed the bugs that turned up. None of them could lose data.
+
+The most useful find was in the new Duo code. On the small screen, and on every ordinary iPhone, stepping back inside a page could close it and leave you on the wrong one. `ListAndPage` is rebuilt so that the system does this work, and it no longer keeps any state of its own.
+
+**Not checked:** a physical iPhone Duo, an ordinary iPhone with the final version, the fallback layout used before iOS 27.1, and merging entries with Select in the Ledger. The one-column layout an iPhone uses was checked on the folded Duo and on an iPad held upright.
+
 ## How to run and verify
 
 Open `Cadence.xcodeproj` in Xcode and press Run, or run every test (about 16 seconds once built):
@@ -25,7 +34,7 @@ Open `Cadence.xcodeproj` in Xcode and press Run, or run every test (about 16 sec
 xcodebuild test -project Cadence.xcodeproj -scheme Cadence -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO
 ```
 
-Last run: 133 passed, 0 failed. A Release build also succeeds.
+Last run, 26 December 2026: 260 passed, 0 failed.
 
 ## Changes made
 
@@ -40,6 +49,16 @@ Each bug fix has its own commit, listed in the next table. These commits tidy th
 | `4d79093` | Failed saves now go to the system log; 30 places used to ignore them |
 
 App code is about 300 lines shorter overall.
+
+### Second pass
+
+The tidying doesn't change what the app does.
+
+| Commit | Change | What it covers |
+|---|---|---|
+| `0701495` | iPhone Duo and iPad layout | [ListAndPage.swift](Cadence/Views/Shared/ListAndPage.swift) puts a list beside its page, and [Spread.swift](Cadence/Views/Shared/Spread.swift) puts cards on two pages. Today, Studies, Journal, Insights and Settings use them |
+| `7c972d9` | Tidying | One copy each of the activity form, the day switches, the activity's emoji or dot, "Show All", the banner's close button and the reminder code. Notes are now fetched in one place. Unused code and parameters are gone. About 190 fewer lines |
+| `41589f0` | Small fixes | The second table below |
 
 ## Bugs found
 
@@ -68,6 +87,22 @@ App code is about 300 lines shorter overall.
 | Medium | Partly overlapping entries add their shared time twice | [ConflictDetector.swift](Cadence/Services/ConflictDetector.swift) | Test | Needs decision, question 1 |
 | Medium | Timers with a goal stop by themselves and lose the goal | [TimeTrackingManager.swift](Cadence/Managers/TimeTrackingManager.swift) | Code | Needs decision, question 2 |
 
+### Second pass
+
+| Severity | What happened | Where | Basis | Status |
+|---|---|---|---|---|
+| High | Stepping back inside a page closed it and showed the Guide or a blank page. This was in the new Duo code and never reached a commit | [ListAndPage.swift](Cadence/Views/Shared/ListAndPage.swift) | Seen | Fixed |
+| Medium | Search results could show an entry without its activity's name | [SearchListView.swift](Cadence/Views/Journal/SearchListView.swift) | Code | Fixed |
+| Low | A daily reminder set between midnight and 1 AM came at the usual hour instead | [JournalNotificationManager.swift](Cadence/Managers/JournalNotificationManager.swift) | Test | Fixed |
+| Low | An entry with no length was refused with two messages for one mistake | [ConflictDetector.swift](Cadence/Services/ConflictDetector.swift) | Test | Fixed |
+| Low | A long row of tags showed every tag and "+2" as well | [TagChipRow.swift](Cadence/Views/Shared/TagChipRow.swift) | Code | Fixed |
+| Low | A schedule read "1 days" | [SchedulesView.swift](Cadence/Views/Sets/SchedulesView.swift) | Seen | Fixed |
+| Low | On iPad, a tab with a list and a page opens a little too low the first time. Leaving the tab and returning corrects it | [ListAndPage.swift](Cadence/Views/Shared/ListAndPage.swift) | Seen | Not fixed: iPadOS does the same in a 20-line test app. See question 10 |
+| Low | On iPad, a page that's open while you turn to landscape loses its right margin until you open another | [ListAndPage.swift](Cadence/Views/Shared/ListAndPage.swift) | Seen | Not fixed: iPadOS does the same in the test app |
+| Low | Unfolding the Duo just after launch can leave a white strip until you change tab | System | Seen | Not fixed: it happened before these changes too |
+
+### Checks after the first pass
+
 After fixing, I rechecked these in the simulator: adding over an entry, logging straight afterwards, archive and delete (closing the sheet, and saving to Files), a new schedule, Insights' "Last Week", and the timesheet dates. The rest are covered by tests or by reading the code.
 
 ## Questions for you
@@ -81,9 +116,14 @@ After fixing, I rechecked these in the simulator: adding over an entry, logging 
 7. **What should a new schedule start with?** Start and end both default to the current time, and a schedule like that never applies. I suggest 9:00–17:00, and refusing equal times.
 8. **Do you use the "Switches" column in the CSV?** It is always 0. I suggest removing it.
 
+9. **What should happen when you turn on the morning or evening reminder with notifications refused?** The switch goes back to off without a word. The main notifications switch explains itself in the same case. I suggest the same message here.
+10. **Should iPad show the button that hides the list?** I hid it to keep the Duo's title bar clear. Hiding it is what makes a tab open too low on iPad, so showing it there would remove most of that gap.
+
 ## Tests added
 
-The project went from 88 tests to 133. New files:
+The second pass added `DailyReminderTests`, which covers when reminders are due, and a test for entries with no length. The project now has 260 tests.
+
+The first pass took the project from 88 tests to 133. New files:
 
 | File | Covers |
 |---|---|
@@ -99,12 +139,14 @@ The project went from 88 tests to 133. New files:
 | Item | Why it was left | Effort |
 |---|---|---|
 | Tell the user when a save fails | Failures are now logged but still not shown; needs a design choice | Small |
-| Split `TimeTrackingManager` (853 lines), `ReportsView` (701) and `JournalView` (650) | Safer alongside the Today and Insights changes | Medium |
-| Two compiler warnings about main-thread code, in `DayLedger` and `TagIndex` | Harmless now; errors in Swift 6 | Small |
+| Split `TimeTrackingManager` (853 lines), `ReportsView` (692) and `JournalView` (684) | Worth a branch of its own, so the Duo changes stay easy to review | Medium |
+| Compiler warnings about main-thread code, in `DayLedger` and `TagIndex` | Harmless now; an error in Swift 6 | Small |
+| One shared view for a note and its tags, in entry pages and Insights | The two differ slightly, so merging them would change how one looks | Small |
+| One share sheet instead of two | Used by the exports, which this pass left alone | Small |
 | CSV exports pile up in the app's Files folder | Deleting them could surprise you | Small |
 | Add a `.gitignore`; stop tracking `xcuserdata` and `FullProjectSource.txt` | Your files. `FullProjectSource.txt` is also out of date after these changes | Small |
 
-I left your uncommitted changes to `project.pbxproj`, `FullProjectSource.txt` and `mergecode.py` alone.
+I left your changes to `FullProjectSource.txt`, along with `mergecode.py`, `App Store/` and `UX Review/`, out of the commits.
 
 ## UX/UI recommendations
 
