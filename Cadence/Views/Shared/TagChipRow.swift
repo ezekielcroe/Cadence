@@ -10,11 +10,11 @@ import SwiftUI
 
 struct TagChipRow: View {
     let tags: [String]
-    var maxVisible: Int = 3
-    
+    var maxVisible = 3
+
     var body: some View {
         HStack(spacing: 8) {
-            ForEach(tags, id: \.self) { tag in
+            ForEach(tags.prefix(maxVisible), id: \.self) { tag in
                 Text("#\(tag)")
                     .font(.caption)
                     .foregroundStyle(.inkSoft)

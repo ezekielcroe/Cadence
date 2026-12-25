@@ -16,7 +16,7 @@ class JournalNotificationManager {
     static let shared = JournalNotificationManager()
     private init() {}
 
-    private struct Reminder {
+    struct Reminder {
         let identifier: String
         /// What its three settings start with.
         let settings: String
@@ -30,6 +30,12 @@ class JournalNotificationManager {
         static let evening = Reminder(
             identifier: "journal.evening.reflection", settings: "eveningNotification", usualHour: 21,
             title: "Evening Reflection", body: "How did today go? Take a moment to reflect.")
+
+        /// The time chosen in Settings, or the usual one before any was.
+        func time(in defaults: UserDefaults) -> DateComponents {
+            DateComponents(hour: defaults.object(forKey: "\(settings)Hour") as? Int ?? usualHour,
+                           minute: defaults.integer(forKey: "\(settings)Minute"))
+        }
     }
 
     func rescheduleAll() {
@@ -52,11 +58,7 @@ class JournalNotificationManager {
         content.body = reminder.body
         content.sound = .default
 
-        // An hour that was never chosen reads as 0.
-        let hour = defaults.integer(forKey: "\(reminder.settings)Hour")
-        let time = DateComponents(hour: hour == 0 ? reminder.usualHour : hour,
-                                  minute: defaults.integer(forKey: "\(reminder.settings)Minute"))
-        let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.time(in: defaults), repeats: true)
         center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
     }
 }

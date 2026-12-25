@@ -14,7 +14,6 @@ enum TimeConflict: Identifiable, Equatable {
     case overlap(with: TimeBlock, overlapMinutes: Int)
     case completeOverwrite(victims: [TimeBlock])
     case endBeforeStart
-    case zeroOrNegativeDuration
     case endsInFuture
 
     var id: String {
@@ -22,16 +21,15 @@ enum TimeConflict: Identifiable, Equatable {
         case .overlap(let block, _):          return "overlap-\(block.id)"
         case .completeOverwrite(let victims): return "overwrite-\(victims.map { $0.id.uuidString }.joined())"
         case .endBeforeStart:                 return "invalid-range"
-        case .zeroOrNegativeDuration:         return "zero-duration"
         case .endsInFuture:                   return "ends-in-future"
         }
     }
 
     var severity: ConflictSeverity {
         switch self {
-        case .endBeforeStart, .zeroOrNegativeDuration, .endsInFuture: return .blocking
-        case .completeOverwrite:                                      return .destructive
-        case .overlap:                                                return .warning
+        case .endBeforeStart, .endsInFuture: return .blocking
+        case .completeOverwrite:             return .destructive
+        case .overlap:                       return .warning
         }
     }
 
@@ -43,8 +41,6 @@ enum TimeConflict: Identifiable, Equatable {
             return "This will delete: \(victims.map { $0.activityName }.joined(separator: ", ")), with any notes"
         case .endBeforeStart:
             return "End time must be after start time"
-        case .zeroOrNegativeDuration:
-            return "Block must have a positive duration"
         case .endsInFuture:
             return "End time can't be in the future"
         }
@@ -91,7 +87,6 @@ class ConflictDetector {
         var conflicts: [TimeConflict] = []
 
         if newEnd <= newStart { conflicts.append(.endBeforeStart) }
-        if newEnd.timeIntervalSince(newStart) <= 0 { conflicts.append(.zeroOrNegativeDuration) }
 
         // Logging runs from the end of the last entry, so one that ends
         // later than now would stop every tap until that time arrived.

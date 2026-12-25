@@ -224,7 +224,7 @@ struct ScheduleEditView: View {
                 HStack {
                     Text("Selected Days:")
                     Spacer()
-                    Text(rule.daysOfWeek.isEmpty ? "Every day" : "\(rule.daysOfWeek.count) days")
+                    Text(rule.daysOfWeek.isEmpty ? "Every day" : StudyText.quantity(rule.daysOfWeek.count, "day"))
                         .foregroundStyle(.inkSoft)
                 }
                 DaySwitches(days: selectedDays, names: Calendar.current.weekdaySymbols)

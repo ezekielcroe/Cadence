@@ -15,8 +15,8 @@ struct SearchListView: View {
 
     @Query private var matches: [Remark]
 
-    // Block cache — populated lazily from the matched remark set.
-    @State private var blockCache: [UUID: TimeBlock] = [:]
+    /// The entries the matches were written on, by id.
+    @State private var blocks: [UUID: TimeBlock] = [:]
 
     private let searchText: String
     private let highlightedID: UUID?
@@ -36,21 +36,10 @@ struct SearchListView: View {
         )
     }
 
-    // Build a cache of only the blocks we actually need to display.
-    private func populateBlockCache() {
-        let neededIDs = Set(matches.map { $0.timeBlockID })
-            .subtracting(blockCache.keys)
-
-        guard !neededIDs.isEmpty else { return }
-
-        for id in neededIDs {
-            let descriptor = FetchDescriptor<TimeBlock>(
-                predicate: #Predicate<TimeBlock> { $0.id == id }
-            )
-            if let block = try? modelContext.fetch(descriptor).first {
-                blockCache[id] = block
-            }
-        }
+    private func loadBlocks(_ ids: [UUID]) {
+        let descriptor = FetchDescriptor<TimeBlock>(predicate: #Predicate { ids.contains($0.id) })
+        let found = (try? modelContext.fetch(descriptor)) ?? []
+        blocks = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     var body: some View {
@@ -62,7 +51,7 @@ struct SearchListView: View {
                 Section(header: Text("\(matches.count) note\(matches.count == 1 ? "" : "s")").sectionTitleStyle()) {
                     ForEach(matches) { remark in
                         Button { onOpen(EntryRoute(blockID: remark.timeBlockID)) } label: {
-                            SearchResultRow(remark: remark, block: blockCache[remark.timeBlockID])
+                            SearchResultRow(remark: remark, block: blocks[remark.timeBlockID])
                         }
                         .buttonStyle(.plain)
                         .cardRow(isHighlighted: remark.timeBlockID == highlightedID)
@@ -72,8 +61,7 @@ struct SearchListView: View {
         }
         .paper()
         .listStyle(.insetGrouped)
-        .onAppear { populateBlockCache() }
-        .onChange(of: matches.count) { _, _ in populateBlockCache() }
+        .onChange(of: matches.map(\.timeBlockID), initial: true) { _, ids in loadBlocks(ids) }
     }
 }
 

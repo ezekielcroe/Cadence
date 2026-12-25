@@ -101,7 +101,13 @@ struct EntryEditingTests {
     }
 
     @Test func endBeforeStartIsRefused() {
-        #expect(!check(day(2026, 3, 10, 11), day(2026, 3, 10, 10)).canProceedWithConfirmation)
+        let result = check(day(2026, 3, 10, 11), day(2026, 3, 10, 10))
+        #expect(result.conflicts == [.endBeforeStart])
+        #expect(!result.canProceedWithConfirmation)
+    }
+
+    @Test func anEntryOfNoLengthIsRefusedForOneReason() {
+        #expect(check(day(2026, 3, 10, 10), day(2026, 3, 10, 10)).conflicts == [.endBeforeStart])
     }
 
     @Test func anEndInTheFutureIsRefused() {
