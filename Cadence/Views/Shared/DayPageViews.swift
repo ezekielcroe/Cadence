@@ -17,7 +17,6 @@
 //
 
 import SwiftUI
-import SwiftData
 
 // MARK: - Navigation
 

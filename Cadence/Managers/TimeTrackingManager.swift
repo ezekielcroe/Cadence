@@ -362,10 +362,7 @@ class TimeTrackingManager: ObservableObject {
         guard receipt.canUndo(at: now),
               let block = self.block(withID: receipt.block.blockID) else { return false }
 
-        let blockID = block.id
-        let notes = FetchDescriptor<Remark>(predicate: #Predicate { $0.timeBlockID == blockID })
-        for note in (try? modelContext.fetch(notes)) ?? [] { modelContext.delete(note) }
-        modelContext.delete(block)
+        deleteWithNotes(block)
 
         discardMarker = receipt.previousDiscardMarker
         saveContext()
@@ -401,6 +398,12 @@ class TimeTrackingManager: ObservableObject {
         var descriptor = FetchDescriptor<TimeBlock>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         return try? modelContext.fetch(descriptor).first
+    }
+
+    /// For Undo, which saves once everything else is back as it was.
+    private func deleteWithNotes(_ block: TimeBlock) {
+        for note in RemarkStore.notes(forBlock: block.id, in: modelContext) { modelContext.delete(note) }
+        modelContext.delete(block)
     }
 
     /// Regenerates the summary of every day in [start, end]. Used where the
@@ -469,10 +472,7 @@ class TimeTrackingManager: ObservableObject {
               let block = self.block(withID: receipt.blockID),
               block.endTime == nil else { return false }
 
-        let blockID = block.id
-        let notes = FetchDescriptor<Remark>(predicate: #Predicate { $0.timeBlockID == blockID })
-        for note in (try? modelContext.fetch(notes)) ?? [] { modelContext.delete(note) }
-        modelContext.delete(block)
+        deleteWithNotes(block)
         currentTimeBlock = nil
         cancelTargetAlarm()
 

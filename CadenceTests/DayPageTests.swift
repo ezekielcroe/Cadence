@@ -141,7 +141,6 @@ struct DayPageTests {
 
         let entry = try #require(page([sleep], options: options).entries.first)
         #expect(entry.startsBeforeDay)
-        #expect(!entry.endsAfterDay)
         #expect(entry.clip.start == tuesday)
         #expect(entry.duration == 7 * 3600)
     }

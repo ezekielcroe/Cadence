@@ -22,7 +22,7 @@ struct CadenceApp: App {
             FullDayJournal.migrateDefaultIfNeeded(hasEntries: entries + notes > 0)
 
             setupDefaultData()
-            // Notification permission is now asked for when it's needed
+            // Notification permission is asked for when it's needed
             // (turning on a reminder, starting a timer with a goal).
             UNUserNotificationCenter.current().delegate = notificationDelegate
             JournalNotificationManager.shared.rescheduleAll()

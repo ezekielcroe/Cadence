@@ -12,10 +12,6 @@ struct AddBlockSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss)      private var dismiss
 
-    let date:              Date
-    let conflictDetector:  ConflictDetector
-    let onSave:            () -> Void
-
     @Query private var activities:   [Activity]
     @Query private var activitySets: [ActivitySet]
 
@@ -28,11 +24,7 @@ struct AddBlockSheet: View {
     @State private var showingConflictConfirmation = false
 
     /// `prefilledGap` sets the times when filling a blank stretch.
-    init(date: Date, prefilledGap: ComputedGap? = nil, conflictDetector: ConflictDetector, onSave: @escaping () -> Void) {
-        self.date             = date
-        self.conflictDetector = conflictDetector
-        self.onSave           = onSave
-
+    init(date: Date, prefilledGap: ComputedGap? = nil) {
         if let gap = prefilledGap {
             _startTime = State(initialValue: gap.start)
             _endTime   = State(initialValue: gap.end)
@@ -240,15 +232,8 @@ struct AddBlockSheet: View {
             validationResult = nil
             return
         }
-        _ = activity  // suppress unused warning; activity selection gates canSave
-        validationResult = conflictDetector.validateEdit(
-            block: TimeBlock(
-                activityID: selectedActivity?.id,
-                activityName: selectedActivity?.name ?? "",
-                activityColor: selectedActivity?.color ?? "#000000",
-                activitySetID: nil,
-                startTime: startTime
-            ),
+        validationResult = ConflictDetector(modelContext: modelContext).validateEdit(
+            block: TimeBlock(activity: activity, startTime: startTime),
             newStart: startTime,
             newEnd: endTime
         )
@@ -259,13 +244,7 @@ struct AddBlockSheet: View {
 
         BlockDeletion.delete(validationResult?.replacedBlocks ?? [], in: modelContext)
 
-        let block = TimeBlock(
-            activityID: activity.id,
-            activityName: activity.name,
-            activityColor: activity.color,
-            activitySetID: activity.sets.first(where: { $0.isActive })?.id,
-            startTime: startTime
-        )
+        let block = TimeBlock(activity: activity, startTime: startTime)
         block.endTime   = endTime
         block.stopState = "stopped"
         modelContext.insert(block)
@@ -277,7 +256,6 @@ struct AddBlockSheet: View {
         }
 
         modelContext.saveOrLog()
-        onSave()
         dismiss()
     }
 }

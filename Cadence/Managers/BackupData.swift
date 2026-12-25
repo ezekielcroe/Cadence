@@ -416,24 +416,17 @@ class DataArchiveManager {
     // MARK: - Prune
 
     func deleteRecords(olderThan date: Date) throws -> Int {
-        // Fetch block IDs being pruned so we can also prune their remarks.
         // A timer that is still running is never pruned.
         let descriptor = FetchDescriptor<TimeBlock>(
             predicate: #Predicate<TimeBlock> { $0.startTime < date && $0.endTime != nil }
         )
         let blocksToDelete = try modelContext.fetch(descriptor)
-        let blockIDs = Set(blocksToDelete.map { $0.id })
         let count = blocksToDelete.count
 
         // Delete associated remarks
-        for blockID in blockIDs {
-            let descriptor = FetchDescriptor<Remark>(
-                predicate: #Predicate<Remark> { $0.timeBlockID == blockID }
-            )
-            if let remarks = try? modelContext.fetch(descriptor) {
-                for remark in remarks {
-                    modelContext.delete(remark)
-                }
+        for block in blocksToDelete {
+            for remark in RemarkStore.notes(forBlock: block.id, in: modelContext) {
+                modelContext.delete(remark)
             }
         }
 

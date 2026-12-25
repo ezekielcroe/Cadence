@@ -251,19 +251,29 @@ struct ActivityBreakdownCard: View {
             }
 
             if breakdown.count > 6 {
-                Button {
-                    withAnimation(.quick) { showAll.toggle() }
-                } label: {
-                    Text(showAll ? "Show Less" : "Show All \(breakdown.count) Activities")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(Color.accent)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
-                .padding(.top, 4)
+                ShowAllButton(title: "Show All \(breakdown.count) Activities", showsAll: $showAll)
             }
         }
         .card()
+    }
+}
+
+/// Under a card's list, when it's too long to start with all of it.
+private struct ShowAllButton: View {
+    let title: String
+    @Binding var showsAll: Bool
+
+    var body: some View {
+        Button {
+            withAnimation(.quick) { showsAll.toggle() }
+        } label: {
+            Text(showsAll ? "Show Less" : title)
+                .font(.caption)
+                .fontWeight(.medium)
+                .foregroundStyle(Color.accent)
+                .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .padding(.top, 4)
     }
 }
 
@@ -412,16 +422,7 @@ struct RemarksExplorerCard: View {
                 }
 
                 if filteredRemarks.count > 8 {
-                    Button {
-                        withAnimation(.quick) { showAll.toggle() }
-                    } label: {
-                        Text(showAll ? "Show Less" : "Show All \(filteredRemarks.count) Remarks")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .foregroundStyle(Color.accent)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    }
-                    .padding(.top, 4)
+                    ShowAllButton(title: "Show All \(filteredRemarks.count) Remarks", showsAll: $showAll)
                 }
             }
         }

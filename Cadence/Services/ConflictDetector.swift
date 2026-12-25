@@ -66,17 +66,12 @@ struct ValidationResult {
     let conflicts: [TimeConflict]
     let canProceedWithConfirmation: Bool
 
-
     /// Entries that saving replaces. Delete them when the save goes ahead.
     var replacedBlocks: [TimeBlock] {
         conflicts.flatMap { conflict -> [TimeBlock] in
             if case .completeOverwrite(let victims) = conflict { return victims }
             return []
         }
-    }
-
-    static var valid: ValidationResult {
-        ValidationResult(isValid: true, conflicts: [], canProceedWithConfirmation: true)
     }
 }
 

@@ -18,6 +18,10 @@ enum StudyStore {
         studies.filter { !StudyProgress($0, now: now).isFinished }
     }
 
+    static func canStart(among studies: [Study]) -> Bool {
+        running(studies).count < maximumRunning
+    }
+
     // MARK: - Starting and ending
 
     @discardableResult

@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import UserNotifications
 
 // MARK: - JournalSettingsView
 
@@ -80,8 +79,12 @@ struct JournalSettingsView: View {
             // MARK: Morning
             Section {
                 Toggle("Morning Reminder", isOn: $morningEnabled)
-                    .onChange(of: morningEnabled) { _, _ in
-                        if morningEnabled { checkNotificationPermission { morningEnabled = $0 } }
+                    .onChange(of: morningEnabled) { _, isOn in
+                        if isOn {
+                            NotificationPermission.requestIfNeeded { granted in
+                                if !granted { morningEnabled = false }
+                            }
+                        }
                         JournalNotificationManager.shared.rescheduleMorning()
                     }
 
@@ -103,8 +106,12 @@ struct JournalSettingsView: View {
             // MARK: Evening
             Section {
                 Toggle("Evening Reminder", isOn: $eveningEnabled)
-                    .onChange(of: eveningEnabled) { _, _ in
-                        if eveningEnabled { checkNotificationPermission { eveningEnabled = $0 } }
+                    .onChange(of: eveningEnabled) { _, isOn in
+                        if isOn {
+                            NotificationPermission.requestIfNeeded { granted in
+                                if !granted { eveningEnabled = false }
+                            }
+                        }
                         JournalNotificationManager.shared.rescheduleEvening()
                     }
 
@@ -126,35 +133,5 @@ struct JournalSettingsView: View {
         .paper()
         .navigationTitle("Intention & Reflection")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    // MARK: - Permission helper
-    //
-    // Checks notification auth status before enabling; opens Settings if denied.
-
-    @State private var showingPermissionAlert = false
-
-    private func checkNotificationPermission(onDenied: @escaping (Bool) -> Void) {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            DispatchQueue.main.async {
-                switch settings.authorizationStatus {
-                case .authorized, .provisional, .ephemeral:
-                    break   // already granted, nothing to do
-                case .notDetermined:
-                    UNUserNotificationCenter.current().requestAuthorization(
-                        options: [.alert, .sound]
-                    ) { granted, _ in
-                        DispatchQueue.main.async {
-                            if !granted { onDenied(false) }
-                        }
-                    }
-                case .denied:
-                    onDenied(false)
-                    // Ideally show an alert here; for simplicity the toggle reverts
-                @unknown default:
-                    onDenied(false)
-                }
-            }
-        }
     }
 }

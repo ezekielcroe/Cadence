@@ -54,9 +54,7 @@ struct EntryDetailView: View {
             JournalEditorView(target: target)
         }
         .sheet(item: $editingBlock) { block in
-            QuickEditSheet(block: block,
-                           conflictDetector: ConflictDetector(modelContext: modelContext),
-                           onSave: { modelContext.saveOrLog() })
+            QuickEditSheet(block: block)
         }
     }
 

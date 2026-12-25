@@ -27,7 +27,6 @@ struct DayPage {
         let notes: [Remark]
         let isRunning: Bool
         let startsBeforeDay: Bool
-        let endsAfterDay: Bool
 
         var id: UUID { block.id }
         var tags: [String] { TagIndex.uniqueSorted(notes.map(\.tags)) }
@@ -137,8 +136,7 @@ enum DayPageBuilder {
                 duration: clipped.trackedDuration,
                 notes: notes,
                 isRunning: isRunning,
-                startsBeforeDay: block.startTime < ledger.date,
-                endsAfterDay: (block.endTime ?? now) > clipped.clip.end
+                startsBeforeDay: block.startTime < ledger.date
             )))
         }
 

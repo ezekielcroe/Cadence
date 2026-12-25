@@ -212,7 +212,12 @@ struct NotificationSettingsView: View {
             Section {
                 Toggle("Enable Notifications", isOn: $notificationsEnabled)
                     .onChange(of: notificationsEnabled) { _, newValue in
-                        if newValue { checkAndRequestNotificationPermission() }
+                        guard newValue else { return }
+                        NotificationPermission.requestIfNeeded { granted in
+                            guard !granted else { return }
+                            notificationsEnabled = false
+                            showingPermissionAlert = true
+                        }
                     }
             } footer: {
                 Text("With these off, studies can’t prompt you. The daily check still waits on Today, and prompts that log without asking carry on.")
@@ -284,33 +289,7 @@ struct NotificationSettingsView: View {
 
     // MARK: - Permission Handling
 
-    private func checkAndRequestNotificationPermission() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            DispatchQueue.main.async {
-                switch settings.authorizationStatus {
-                case .authorized, .provisional, .ephemeral:
-                    notificationsEnabled = true
-                case .notDetermined:
-                    requestNotificationPermission()
-                case .denied:
-                    notificationsEnabled = false
-                    showingPermissionAlert = true
-                @unknown default:
-                    notificationsEnabled = false
-                }
-            }
-        }
-    }
-
-    private func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
-            DispatchQueue.main.async {
-                notificationsEnabled = granted
-                if !granted { showingPermissionAlert = true }
-            }
-        }
-    }
-
+    /// They may have been turned off in the system's settings since.
     private func checkNotificationPermission() {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             DispatchQueue.main.async {

@@ -69,14 +69,7 @@ struct LogReceiptBanner: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.leaf)
                 Spacer()
-                Button(action: onDismiss) {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.inkSoft)
-                        .padding(4)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
+                BannerCloseButton(action: onDismiss)
             }
 
             LoggedBlockLabel(snapshot: receipt.block, prominent: true)
@@ -146,14 +139,7 @@ struct TimerReceiptBanner: View {
                         .font(.subheadline.weight(.medium))
                 }
                 .buttonStyle(.bordered)
-                Button(action: onDismiss) {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.inkSoft)
-                        .padding(4)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
+                BannerCloseButton(action: onDismiss)
             }
 
             if receipt.unlabeledBefore >= 60 {
@@ -165,6 +151,21 @@ struct TimerReceiptBanner: View {
             UndoCountdownBar(deadline: receipt.undoDeadline, window: LogReceipt.undoWindow)
         }
         .card()
+    }
+}
+
+private struct BannerCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.inkSoft)
+                .padding(4)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Dismiss")
     }
 }
 

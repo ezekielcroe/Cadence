@@ -46,7 +46,7 @@ struct StudyView: View {
                               entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
                 if progress.isFinished {
                     StudyNextSteps(
-                        canStart: StudyStore.running(studies).count < StudyStore.maximumRunning,
+                        canStart: StudyStore.canStart(among: studies),
                         onChange: { onNew(.changing(study)) },
                         onRepeat: { onNew(.repeating(study)) }
                     )

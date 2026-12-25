@@ -70,14 +70,9 @@ class TimeBlockEditor {
             .sorted { $0.start < $1.start }
 
         // Re-point all Remark records from source blocks to the merged block.
-        for sourceID in sorted.map({ $0.id }) {
-            let descriptor = FetchDescriptor<Remark>(
-                predicate: #Predicate<Remark> { $0.timeBlockID == sourceID }
-            )
-            if let remarks = try? modelContext.fetch(descriptor) {
-                for remark in remarks {
-                    remark.timeBlockID = mergedBlock.id
-                }
+        for source in sorted {
+            for remark in RemarkStore.notes(forBlock: source.id, in: modelContext) {
+                remark.timeBlockID = mergedBlock.id
             }
         }
 
@@ -146,16 +141,8 @@ class TimeBlockEditor {
         }
 
         // Remarks follow their own timestamps.
-        let blockID = block.id
-        let remarkDescriptor = FetchDescriptor<Remark>(
-            predicate: #Predicate<Remark> { $0.timeBlockID == blockID }
-        )
-        if let blockRemarks = try? modelContext.fetch(remarkDescriptor) {
-            for remark in blockRemarks {
-                remark.timeBlockID = remark.timestamp < splitTime
-                    ? firstBlock.id
-                    : secondBlock.id
-            }
+        for remark in RemarkStore.notes(forBlock: block.id, in: modelContext) {
+            remark.timeBlockID = remark.timestamp < splitTime ? firstBlock.id : secondBlock.id
         }
 
         modelContext.delete(block)

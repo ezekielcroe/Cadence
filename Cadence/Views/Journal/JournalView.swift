@@ -165,15 +165,10 @@ struct JournalView: View {
             JournalEditorView(target: target)
         }
         .sheet(item: $editingBlock) { block in
-            QuickEditSheet(block: block,
-                           conflictDetector: ConflictDetector(modelContext: modelContext),
-                           onSave: { modelContext.saveOrLog() })
+            QuickEditSheet(block: block)
         }
         .sheet(item: $addMode) { addMode in
-            AddBlockSheet(date: addMode.gap?.start ?? defaultAddDate,
-                          prefilledGap: addMode.gap,
-                          conflictDetector: ConflictDetector(modelContext: modelContext),
-                          onSave: { modelContext.saveOrLog() })
+            AddBlockSheet(date: addMode.gap?.start ?? defaultAddDate, prefilledGap: addMode.gap)
         }
         .alert("Can't merge these entries", isPresented: $showingMergeError) {
             Button("Close", role: .cancel) { }

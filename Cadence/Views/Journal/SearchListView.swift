@@ -4,14 +4,14 @@
 //
 //  Created by Zhi Zheng Yeo on 14/2/26.
 //
-
+//  Notes that contain what's typed in the Journal's search field.
+//
 
 import SwiftUI
 import SwiftData
 
 struct SearchListView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
 
     @Query private var matches: [Remark]
 
@@ -36,10 +36,6 @@ struct SearchListView: View {
         )
     }
 
-    private func block(for remark: Remark) -> TimeBlock? {
-        blockCache[remark.timeBlockID]
-    }
-
     // Build a cache of only the blocks we actually need to display.
     private func populateBlockCache() {
         let neededIDs = Set(matches.map { $0.timeBlockID })
@@ -56,7 +52,7 @@ struct SearchListView: View {
             }
         }
     }
-    
+
     var body: some View {
         List {
             if matches.isEmpty {
@@ -66,40 +62,7 @@ struct SearchListView: View {
                 Section(header: Text("\(matches.count) note\(matches.count == 1 ? "" : "s")").sectionTitleStyle()) {
                     ForEach(matches) { remark in
                         Button { onOpen(EntryRoute(blockID: remark.timeBlockID)) } label: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            
-                            // Context Header (Date + Activity)
-                            HStack {
-                                Text(remark.timestamp.formatted(date: .abbreviated, time: .shortened))
-                                    .font(.caption)
-                                    .foregroundStyle(.inkSoft)
-                                
-                                Spacer()
-                                
-                                if let b = block(for: remark) {
-                                    HStack(spacing: 4) {
-                                        Circle()
-                                            .fill(Color(hex: b.activityColor))
-                                            .frame(width: 8, height: 8)
-                                        Text(b.activityName)
-                                            .font(.caption)
-                                            .foregroundStyle(.inkSoft)
-                                    }
-                                }
-                                CardChevron()
-                            }
-                            
-                            // The Remark Content
-                            Text(highlightedText(remark.text))
-                                .font(.body)
-                            
-                            // Tags
-                            if !remark.tags.isEmpty {
-                                TagChipRow(tags: remark.tags)
-                            }
-                        }
-                        .padding(.vertical, 4)
-                        .contentShape(.rect)
+                            SearchResultRow(remark: remark, block: blockCache[remark.timeBlockID])
                         }
                         .buttonStyle(.plain)
                         .cardRow(isHighlighted: remark.timeBlockID == highlightedID)
@@ -112,12 +75,37 @@ struct SearchListView: View {
         .onAppear { populateBlockCache() }
         .onChange(of: matches.count) { _, _ in populateBlockCache() }
     }
-    
-    // Optional: Highlight the search term in results
-    private func highlightedText(_ text: String) -> AttributedString {
-        let attributed = AttributedString(text)
-        // A simple highlighting implementation would go here.
-        // For Phase 3, standard text is sufficient.
-        return attributed
+}
+
+private struct SearchResultRow: View {
+    let remark: Remark
+    let block: TimeBlock?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(remark.timestamp.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.inkSoft)
+                Spacer()
+                if let block {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(Color(hex: block.activityColor))
+                            .frame(width: 8, height: 8)
+                        Text(block.activityName)
+                            .font(.caption)
+                            .foregroundStyle(.inkSoft)
+                    }
+                }
+                CardChevron()
+            }
+            Text(remark.text)
+            if !remark.tags.isEmpty {
+                TagChipRow(tags: remark.tags)
+            }
+        }
+        .padding(.vertical, 4)
+        .contentShape(.rect)
     }
 }

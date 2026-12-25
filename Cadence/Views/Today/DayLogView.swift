@@ -154,14 +154,10 @@ struct DayLogView: View {
             }
         }
         .sheet(item: $editingBlock, onDismiss: { manager.refreshLastCompleted() }) { block in
-            QuickEditSheet(block: block,
-                           conflictDetector: ConflictDetector(modelContext: modelContext),
-                           onSave: { modelContext.saveOrLog() })
+            QuickEditSheet(block: block)
         }
         .sheet(item: $fillGap, onDismiss: { manager.refreshLastCompleted() }) { gap in
-            AddBlockSheet(date: gap.start, prefilledGap: gap,
-                          conflictDetector: ConflictDetector(modelContext: modelContext),
-                          onSave: { modelContext.saveOrLog() })
+            AddBlockSheet(date: gap.start, prefilledGap: gap)
         }
         .sheet(item: Binding(
             get: { manager.pendingLabel },

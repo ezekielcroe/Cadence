@@ -28,7 +28,7 @@ struct ExampleResultView: View {
                         symbol: example.symbol, colorIndex: example.colorIndex)
         } second: { _ in
             StudyFactList(facts: progress.facts(cue: example.cue, guess: example.guess, buttonLabel: example.buttonLabel))
-            ExampleStartButton(canStart: StudyStore.running(studies).count < StudyStore.maximumRunning) {
+            ExampleStartButton(canStart: StudyStore.canStart(among: studies)) {
                 onNew(ExampleStudy.draft)
             }
         }

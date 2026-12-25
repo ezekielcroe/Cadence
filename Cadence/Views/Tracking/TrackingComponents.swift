@@ -8,8 +8,6 @@
 //
 
 import SwiftUI
-import SwiftData
-import Combine
 
 // MARK: - Retrospective Card
 

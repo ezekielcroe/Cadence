@@ -61,11 +61,6 @@ final class Remark {
     }
 
     func refreshTags() { tags = Remark.extractTags(from: text) }
-
-    var preview: String {
-        let first = text.components(separatedBy: "\n").first ?? text
-        return first.count > 80 ? String(first.prefix(80)) + "…" : first
-    }
 }
 
 // MARK: - DayNote Model

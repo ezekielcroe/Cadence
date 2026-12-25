@@ -14,8 +14,6 @@ struct QuickEditSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @Bindable var block: TimeBlock
-    let conflictDetector: ConflictDetector
-    let onSave: () -> Void
 
     @Query private var activities: [Activity]
     @Query private var activitySets: [ActivitySet]
@@ -37,10 +35,8 @@ struct QuickEditSheet: View {
     @State private var newRemarkText = ""
     @FocusState private var remarkFieldFocused: Bool
 
-    init(block: TimeBlock, conflictDetector: ConflictDetector, onSave: @escaping () -> Void) {
-        self.block            = block
-        self.conflictDetector = conflictDetector
-        self.onSave           = onSave
+    init(block: TimeBlock) {
+        self.block        = block
         _editedStartTime  = State(initialValue: block.startTime)
         _editedEndTime    = State(initialValue: block.endTime ?? Date())
         _editedActivityID = State(initialValue: block.activityID)
@@ -172,10 +168,7 @@ struct QuickEditSheet: View {
                 }
             }
             .sheet(isPresented: $showingSplitSheet) {
-                SplitBlockSheet(block: block, onSplit: {
-                    onSave()
-                    dismiss()
-                })
+                SplitBlockSheet(block: block, onSplit: { dismiss() })
             }
             .sheet(isPresented: $showingActivityPicker) {
                 ActivityPickerSheet(
@@ -295,7 +288,7 @@ struct QuickEditSheet: View {
     // MARK: - Actions
 
     private func validateChanges() {
-        validationResult = conflictDetector.validateEdit(
+        validationResult = ConflictDetector(modelContext: modelContext).validateEdit(
             block: block,
             newStart: editedStartTime,
             newEnd: editedEndTime
@@ -332,7 +325,6 @@ struct QuickEditSheet: View {
 
         HistoryManager.shared.invalidateDate(oldStart, in: modelContext)
         HistoryManager.shared.invalidate(block: block, in: modelContext)
-        onSave()
         dismiss()
     }
 
@@ -473,14 +465,7 @@ struct ActivityPickerSheet: View {
                                 dismiss()
                             } label: {
                                 HStack(spacing: 12) {
-                                    if let emoji = activity.emoji {
-                                        Text(emoji).font(.title3).frame(width: 32)
-                                    } else {
-                                        Circle()
-                                            .fill(Color(hex: activity.color))
-                                            .frame(width: 20, height: 20)
-                                            .frame(width: 32)
-                                    }
+                                    ActivityMark(activity: activity)
                                     Text(activity.name).foregroundStyle(Color.ink)
                                     Spacer()
                                     if selectedActivityID == activity.id {

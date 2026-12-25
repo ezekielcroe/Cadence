@@ -57,14 +57,7 @@ struct ActivityLibraryRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if let emoji = activity.emoji {
-                Text(emoji).font(.title3).frame(width: 32)
-            } else {
-                Circle()
-                    .fill(Color(hex: activity.color))
-                    .frame(width: 20, height: 20)
-                    .frame(width: 32)
-            }
+            ActivityMark(activity: activity)
             VStack(alignment: .leading, spacing: 2) {
                 Text(activity.name)
                 if !activity.sets.isEmpty {
@@ -96,59 +89,10 @@ struct AddActivityView: View {
     @State private var selectedColor = "#4CAF50"
     @State private var selectedGoal: ActivityGoal = .neutral
 
-    let availableColors = [
-        "#F44336", "#E91E63", "#9C27B0", "#673AB7",
-        "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4",
-        "#009688", "#4CAF50", "#8BC34A", "#CDDC39",
-        "#FFEB3B", "#FFC107", "#FF9800", "#FF5722",
-        "#795548", "#607D8B", "#9E9E9E", "#000000"
-    ]
-
     var body: some View {
         NavigationStack {
             Form {
-                Section(header: SectionTitle("Details"),
-                        footer: Text("Add an emoji for easier identification").foregroundStyle(.inkSoft)) {
-                    TextField("Emoji (optional)", text: $emoji)
-                        .onChange(of: emoji) { _, v in if v.count > 2 { emoji = String(v.prefix(2)) } }
-                        .font(.system(size: 40))
-                        .multilineTextAlignment(.center)
-                    TextField("Activity Name", text: $name)
-                }
-
-                Section(header: SectionTitle("Productivity Goal"),
-                        footer: Text("Helps reports determine if an increase in duration is good or bad.").foregroundStyle(.inkSoft)) {
-                    Picker("Goal", selection: $selectedGoal) {
-                        ForEach(ActivityGoal.allCases, id: \.self) { goal in
-                            HStack {
-                                Image(systemName: goal.icon)
-                                Text(goal.displayName)
-                            }.tag(goal)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
-
-                Section(header: SectionTitle("Color")) {
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible()), count: 5),
-                        spacing: 12
-                    ) {
-                        ForEach(availableColors, id: \.self) { color in
-                            Circle()
-                                .fill(Color(hex: color))
-                                .frame(width: 44, height: 44)
-                                .overlay(
-                                    Circle().stroke(
-                                        Color.ink,
-                                        lineWidth: selectedColor == color ? 3 : 0
-                                    )
-                                )
-                                .onTapGesture { selectedColor = color }
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
+                ActivityFields(emoji: $emoji, name: $name, goal: $selectedGoal, color: $selectedColor)
 
                 if let set = targetSet {
                     Section {
@@ -204,60 +148,13 @@ struct ActivityEditView: View {
     @Environment(\.dismiss)      private var dismiss
     @Bindable var activity: Activity
 
-    let availableColors = [
-        "#F44336", "#E91E63", "#9C27B0", "#673AB7",
-        "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4",
-        "#009688", "#4CAF50", "#8BC34A", "#CDDC39",
-        "#FFEB3B", "#FFC107", "#FF9800", "#FF5722",
-        "#795548", "#607D8B", "#9E9E9E", "#000000"
-    ]
+    private var emoji: Binding<String> {
+        Binding(get: { activity.emoji ?? "" }, set: { activity.emoji = $0.isEmpty ? nil : $0 })
+    }
 
     var body: some View {
         Form {
-            Section(header: SectionTitle("Details"),
-                    footer: Text("Add an emoji for easier identification").foregroundStyle(.inkSoft)) {
-                TextField("Emoji (optional)", text: Binding(
-                    get: { activity.emoji ?? "" },
-                    set: { activity.emoji = $0.isEmpty ? nil : String($0.prefix(2)) }
-                ))
-                .font(.system(size: 40))
-                .multilineTextAlignment(.center)
-                TextField("Activity Name", text: $activity.name)
-            }
-
-            Section(header: SectionTitle("Productivity Goal"),
-                    footer: Text("Helps reports determine if an increase in duration is good or bad.").foregroundStyle(.inkSoft)) {
-                Picker("Goal", selection: $activity.goal) {
-                    ForEach(ActivityGoal.allCases, id: \.self) { goal in
-                        HStack {
-                            Image(systemName: goal.icon)
-                            Text(goal.displayName)
-                        }.tag(goal)
-                    }
-                }
-                .pickerStyle(.menu)
-            }
-
-            Section(header: SectionTitle("Color")) {
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible()), count: 5),
-                    spacing: 12
-                ) {
-                    ForEach(availableColors, id: \.self) { color in
-                        Circle()
-                            .fill(Color(hex: color))
-                            .frame(width: 44, height: 44)
-                            .overlay(
-                                Circle().stroke(
-                                    Color.ink,
-                                    lineWidth: activity.color == color ? 3 : 0
-                                )
-                            )
-                            .onTapGesture { activity.color = color }
-                    }
-                }
-                .padding(.vertical, 8)
-            }
+            ActivityFields(emoji: emoji, name: $activity.name, goal: $activity.goal, color: $activity.color)
 
             Section {
                 if activity.sets.isEmpty {
@@ -284,6 +181,72 @@ struct ActivityEditView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Done") { modelContext.saveOrLog(); dismiss() }
             }
+        }
+    }
+}
+
+// MARK: - ActivityFields
+
+/// The parts of the form that adding and editing an activity share.
+private struct ActivityFields: View {
+    @Binding var emoji: String
+    @Binding var name: String
+    @Binding var goal: ActivityGoal
+    @Binding var color: String
+
+    private static let colors = [
+        "#F44336", "#E91E63", "#9C27B0", "#673AB7",
+        "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4",
+        "#009688", "#4CAF50", "#8BC34A", "#CDDC39",
+        "#FFEB3B", "#FFC107", "#FF9800", "#FF5722",
+        "#795548", "#607D8B", "#9E9E9E", "#000000",
+    ]
+
+    var body: some View {
+        Section {
+            TextField("Emoji (optional)", text: $emoji)
+                .onChange(of: emoji) { _, new in
+                    if new.count > 2 { emoji = String(new.prefix(2)) }
+                }
+                .font(.system(size: 40))
+                .multilineTextAlignment(.center)
+            TextField("Activity Name", text: $name)
+        } header: {
+            SectionTitle("Details")
+        } footer: {
+            Text("Add an emoji for easier identification").foregroundStyle(.inkSoft)
+        }
+
+        Section {
+            Picker("Goal", selection: $goal) {
+                ForEach(ActivityGoal.allCases, id: \.self) { goal in
+                    HStack {
+                        Image(systemName: goal.icon)
+                        Text(goal.displayName)
+                    }
+                    .tag(goal)
+                }
+            }
+            .pickerStyle(.menu)
+        } header: {
+            SectionTitle("Productivity Goal")
+        } footer: {
+            Text("Helps reports determine if an increase in duration is good or bad.").foregroundStyle(.inkSoft)
+        }
+
+        Section {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 12) {
+                ForEach(Self.colors, id: \.self) { choice in
+                    Circle()
+                        .fill(Color(hex: choice))
+                        .frame(width: 44, height: 44)
+                        .overlay { Circle().stroke(Color.ink, lineWidth: color == choice ? 3 : 0) }
+                        .onTapGesture { color = choice }
+                }
+            }
+            .padding(.vertical, 8)
+        } header: {
+            SectionTitle("Color")
         }
     }
 }

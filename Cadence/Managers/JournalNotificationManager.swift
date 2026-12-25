@@ -2,94 +2,61 @@
 //  JournalNotificationManager.swift
 //  Cadence
 //
-//  The two daily reminders: morning intention and evening reflection.
+//  The two daily reminders: to set an intention in the morning, and to
+//  reflect in the evening. Everything is read from UserDefaults, so they can
+//  be rescheduled from anywhere, on launch and whenever a setting changes.
+//  Neither is sent while the full-day journal is switched off.
 //
 
 import Foundation
 import UserNotifications
-
-// MARK: - JournalNotificationManager
-//
-// Manages two repeating daily notifications:
-//   • Morning — prompt to write today's intention
-//   • Evening — prompt to write tonight's reflection
-//
-// All settings are read directly from UserDefaults / @AppStorage,
-// so this can be called from anywhere without needing to pass values in.
-// Neither is sent while the full-day journal is switched off.
-// Call rescheduleAll() on app launch and whenever a setting changes.
 
 class JournalNotificationManager {
 
     static let shared = JournalNotificationManager()
     private init() {}
 
-    // Stable identifiers so cancellation is precise
-    private let morningID = "journal.morning.intention"
-    private let eveningID = "journal.evening.reflection"
+    private struct Reminder {
+        let identifier: String
+        /// What its three settings start with.
+        let settings: String
+        let usualHour: Int
+        let title: String
+        let body: String
 
-    // MARK: - Public API
+        static let morning = Reminder(
+            identifier: "journal.morning.intention", settings: "morningNotification", usualHour: 8,
+            title: "Set Today's Intention", body: "What do you want to accomplish today?")
+        static let evening = Reminder(
+            identifier: "journal.evening.reflection", settings: "eveningNotification", usualHour: 21,
+            title: "Evening Reflection", body: "How did today go? Take a moment to reflect.")
+    }
 
-    /// Re-schedules both notifications. Safe to call on every app launch.
     func rescheduleAll() {
         rescheduleMorning()
         rescheduleEvening()
     }
 
-    func rescheduleMorning() {
+    func rescheduleMorning() { reschedule(.morning) }
+    func rescheduleEvening() { reschedule(.evening) }
+
+    private func reschedule(_ reminder: Reminder) {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [morningID])
+        center.removePendingNotificationRequests(withIdentifiers: [reminder.identifier])
 
-        guard FullDayJournal.isEnabled(), UserDefaults.standard.bool(forKey: "morningNotificationEnabled") else { return }
+        let defaults = UserDefaults.standard
+        guard FullDayJournal.isEnabled(), defaults.bool(forKey: "\(reminder.settings)Enabled") else { return }
 
-        let hour   = validHour(UserDefaults.standard.integer(forKey: "morningNotificationHour"),   fallback: 8)
-        let minute = validMinute(UserDefaults.standard.integer(forKey: "morningNotificationMinute"))
+        let content = UNMutableNotificationContent()
+        content.title = reminder.title
+        content.body = reminder.body
+        content.sound = .default
 
-        let content       = UNMutableNotificationContent()
-        content.title     = "Set Today's Intention"
-        content.body      = "What do you want to accomplish today?"
-        content.sound     = .default
-
-        var components    = DateComponents()
-        components.hour   = hour
-        components.minute = minute
-
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        let request = UNNotificationRequest(identifier: morningID, content: content, trigger: trigger)
-        center.add(request)
-    }
-
-    func rescheduleEvening() {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [eveningID])
-
-        guard FullDayJournal.isEnabled(), UserDefaults.standard.bool(forKey: "eveningNotificationEnabled") else { return }
-
-        let hour   = validHour(UserDefaults.standard.integer(forKey: "eveningNotificationHour"),   fallback: 21)
-        let minute = validMinute(UserDefaults.standard.integer(forKey: "eveningNotificationMinute"))
-
-        let content       = UNMutableNotificationContent()
-        content.title     = "Evening Reflection"
-        content.body      = "How did today go? Take a moment to reflect."
-        content.sound     = .default
-
-        var components    = DateComponents()
-        components.hour   = hour
-        components.minute = minute
-
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        let request = UNNotificationRequest(identifier: eveningID, content: content, trigger: trigger)
-        center.add(request)
-    }
-
-    // MARK: - Helpers
-
-    private func validHour(_ value: Int, fallback: Int) -> Int {
-        // @AppStorage(Int) returns 0 when unset — treat 0 as "use fallback"
-        (value > 0 && value < 24) ? value : fallback
-    }
-
-    private func validMinute(_ value: Int) -> Int {
-        (value >= 0 && value < 60) ? value : 0
+        // An hour that was never chosen reads as 0.
+        let hour = defaults.integer(forKey: "\(reminder.settings)Hour")
+        let time = DateComponents(hour: hour == 0 ? reminder.usualHour : hour,
+                                  minute: defaults.integer(forKey: "\(reminder.settings)Minute"))
+        let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+        center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
     }
 }

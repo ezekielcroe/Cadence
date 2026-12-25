@@ -113,11 +113,6 @@ struct AddScheduleView: View {
     @State private var linkedSetID: UUID? = nil
     @State private var selectedDays: Set<Int> = []
 
-    let daysOfWeek = [
-        (1, "Sun"), (2, "Mon"), (3, "Tue"), (4, "Wed"),
-        (5, "Thu"), (6, "Fri"), (7, "Sat")
-    ]
-
     var body: some View {
         NavigationStack {
             Form {
@@ -143,15 +138,7 @@ struct AddScheduleView: View {
                     if selectedDays.isEmpty {
                         Text("Every day").foregroundStyle(.inkSoft)
                     }
-                    ForEach(daysOfWeek, id: \.0) { day in
-                        Toggle(day.1, isOn: Binding(
-                            get: { selectedDays.contains(day.0) },
-                            set: { newValue in
-                                if newValue { selectedDays.insert(day.0) }
-                                else        { selectedDays.remove(day.0) }
-                            }
-                        ))
-                    }
+                    DaySwitches(days: $selectedDays, names: Calendar.current.shortWeekdaySymbols)
                 } header: {
                     SectionTitle("Days of Week")
                 } footer: {
@@ -196,13 +183,11 @@ struct ScheduleEditView: View {
     @Query private var activitySets: [ActivitySet]
     
     @Bindable var rule: TimeBlockRule
-    @State private var selectedDays: Set<Int> = []
     @State private var isConfirmingDelete = false
 
-    let daysOfWeek = [
-        (1, "Sunday"), (2, "Monday"), (3, "Tuesday"),
-        (4, "Wednesday"), (5, "Thursday"), (6, "Friday"), (7, "Saturday")
-    ]
+    private var selectedDays: Binding<Set<Int>> {
+        Binding(get: { Set(rule.daysOfWeek) }, set: { rule.daysOfWeek = $0.sorted() })
+    }
 
     var body: some View {
         Form {
@@ -239,19 +224,10 @@ struct ScheduleEditView: View {
                 HStack {
                     Text("Selected Days:")
                     Spacer()
-                    Text(selectedDays.isEmpty ? "Every day" : "\(selectedDays.count) days")
+                    Text(rule.daysOfWeek.isEmpty ? "Every day" : "\(rule.daysOfWeek.count) days")
                         .foregroundStyle(.inkSoft)
                 }
-                ForEach(daysOfWeek, id: \.0) { day in
-                    Toggle(day.1, isOn: Binding(
-                        get: { selectedDays.contains(day.0) },
-                        set: { newValue in
-                            if newValue { selectedDays.insert(day.0) }
-                            else { selectedDays.remove(day.0) }
-                            rule.daysOfWeek = Array(selectedDays).sorted()
-                        }
-                    ))
-                }
+                DaySwitches(days: selectedDays, names: Calendar.current.weekdaySymbols)
             } header: {
                 SectionTitle("Days of Week")
             } footer: {
@@ -290,6 +266,25 @@ struct ScheduleEditView: View {
                 }
             }
         }
-        .onAppear { selectedDays = Set(rule.daysOfWeek) }
+    }
+}
+
+// MARK: - DaySwitches
+
+/// A switch for each day of the week, numbered from 1 for Sunday.
+private struct DaySwitches: View {
+    @Binding var days: Set<Int>
+    /// Sunday first, as Calendar gives them.
+    let names: [String]
+
+    var body: some View {
+        ForEach(1...7, id: \.self) { day in
+            Toggle(names[day - 1], isOn: Binding(
+                get: { days.contains(day) },
+                set: { isOn in
+                    if isOn { days.insert(day) } else { days.remove(day) }
+                }
+            ))
+        }
     }
 }
