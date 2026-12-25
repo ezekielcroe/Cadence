@@ -30,6 +30,9 @@ struct SettingsView: View {
     @AppStorage("retroConfirmThreshold") private var retroConfirmThreshold: Double = 4 * 3600
     @AppStorage(Accountability.key) private var accountable = false
 
+    /// Has to match the policy address in App Store Connect.
+    private static let privacyPolicy = URL(string: "https://github.com/ezekielcroe/Cadence/blob/main/Privacy_policy.md")!
+
     private let thresholdOptions: [(label: String, value: Double)] = [
         ("2 hours",   2 * 3600),
         ("4 hours",   4 * 3600),
@@ -158,6 +161,16 @@ struct SettingsView: View {
                         Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
                             .foregroundStyle(.secondary)
                     }
+
+                    Link(destination: Self.privacyPolicy) {
+                        LabeledContent {
+                            Image(systemName: "arrow.up.right")
+                                .accessibilityHidden(true)
+                        } label: {
+                            Label("Privacy Policy", systemImage: "hand.raised")
+                        }
+                    }
+                    .accessibilityHint("Opens in your browser")
 
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 16) {
