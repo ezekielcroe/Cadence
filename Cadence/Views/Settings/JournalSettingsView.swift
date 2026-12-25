@@ -119,7 +119,7 @@ struct JournalSettingsView: View {
                 Text("A daily reminder to reflect on how the day went.")
             }
         }
-        .navigationTitle("Journal & Reflection")
+        .navigationTitle("Intention & Reflection")
         .navigationBarTitleDisplayMode(.inline)
     }
 

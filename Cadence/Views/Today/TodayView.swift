@@ -140,6 +140,8 @@ private struct TodayEmptyCard: View {
             Button("New study", action: onNew)
                 .buttonStyle(StudyButtonStyle(color: .blue))
                 .padding(.top, 4)
+            NavigationLink("See an example result", value: ExampleRoute())
+                .buttonStyle(StudyButtonStyle())
         }
         .studyPanel()
     }

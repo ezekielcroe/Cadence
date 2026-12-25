@@ -219,6 +219,17 @@ struct StudyProgressTests {
         #expect(rates?.other == 1)
     }
 
+    @Test func aWeekendOrWeekWithNoneSaysSo() {
+        func weekendFact(at days: [Int]) -> String? {
+            let study = study(.evening, at: days.map { moment($0, 15) })
+            study.checkedDays = Array(0..<14)
+            return StudyProgress(study, now: moment(14, 10))
+                .facts(cue: "", guess: "", buttonLabel: "").first { $0.title == "Weekends" }?.text
+        }
+        #expect(weekendFact(at: [1, 2, 3, 4, 5]) == "None, against 0.5 a day on other days.")
+        #expect(weekendFact(at: [0, 0, 6, 7, 13]) == "1.2 a day, against none on other days.")
+    }
+
     @Test func aChangeIsComparedWithTheStudyBefore() {
         let before = StudyProgress(phoneInBed(), now: moment(14, 13))
         let after = study(.morning, at: (0..<7).map { moment($0, 23) })

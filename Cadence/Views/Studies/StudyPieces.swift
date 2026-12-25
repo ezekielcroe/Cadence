@@ -76,12 +76,9 @@ private struct StudyStripDay: View {
                 ForEach(day.entries.prefix(Self.mostShown)) { entry in
                     mark(for: entry)
                 }
-            case .none:
-                Capsule().fill(.secondary).frame(width: 9, height: 2)
-            case .unchecked:
-                Capsule().strokeBorder(.tertiary, lineWidth: 1).frame(width: 9, height: 4)
-            case .upcoming:
-                Circle().fill(.quaternary).frame(width: 4, height: 4)
+            case .none:      StudyStripMark(meaning: .quiet, colorIndex: colorIndex)
+            case .unchecked: StudyStripMark(meaning: .unchecked, colorIndex: colorIndex)
+            case .upcoming:  StudyStripMark(meaning: .upcoming, colorIndex: colorIndex)
             case .open:
                 EmptyView()
             }
@@ -93,18 +90,41 @@ private struct StudyStripDay: View {
 
     @ViewBuilder
     private func mark(for entry: StudyProgress.Entry) -> some View {
-        let color = StudyPalette.mark(colorIndex, in: scheme)
         if kind == .timer {
+            let color = StudyPalette.mark(colorIndex, in: scheme)
             let height = min(34, max(5, (entry.duration ?? 0) / 60 * 0.6))
             RoundedRectangle(cornerRadius: 3)
                 .fill(color.opacity(entry.addedLater ? 0.2 : 1))
                 .strokeBorder(color, lineWidth: 1.5)
                 .frame(width: 9, height: day.entries.count > 1 ? height / Double(min(day.entries.count, Self.mostShown)) : height)
         } else {
+            StudyStripMark(meaning: entry.addedLater ? .addedLater : .logged, colorIndex: colorIndex)
+        }
+    }
+}
+
+/// One mark in the strip. The guide's key draws the same ones.
+struct StudyStripMark: View {
+    enum Meaning { case logged, addedLater, quiet, unchecked, upcoming }
+
+    let meaning: Meaning
+    let colorIndex: Int
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        switch meaning {
+        case .logged, .addedLater:
+            let color = StudyPalette.mark(colorIndex, in: scheme)
             Circle()
-                .fill(entry.addedLater ? .clear : color)
+                .fill(meaning == .addedLater ? .clear : color)
                 .strokeBorder(color, lineWidth: 1.8)
                 .frame(width: 7, height: 7)
+        case .quiet:
+            Capsule().fill(.secondary).frame(width: 9, height: 2)
+        case .unchecked:
+            Capsule().strokeBorder(.tertiary, lineWidth: 1).frame(width: 9, height: 4)
+        case .upcoming:
+            Circle().fill(.quaternary).frame(width: 4, height: 4)
         }
     }
 }

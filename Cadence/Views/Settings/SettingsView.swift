@@ -23,259 +23,89 @@ enum AppTheme: String, CaseIterable, Identifiable {
 // MARK: - Main Settings View
 
 struct SettingsView: View {
-    @Environment(\.modelContext) private var modelContext
+    let onNew: (StudyDraft) -> Void
+
     @AppStorage("appTheme") private var appTheme: AppTheme = .system
-
-    /// Retrospective spans at or above this length open the confirm sheet.
-    @AppStorage("retroConfirmThreshold") private var retroConfirmThreshold: Double = 4 * 3600
-    @AppStorage(Accountability.key) private var accountable = false
-
-    /// Has to match the policy address in App Store Connect.
-    private static let privacyPolicy = URL(string: "https://github.com/ezekielcroe/Cadence/blob/main/Privacy_policy.md")!
-
-    private let thresholdOptions: [(label: String, value: Double)] = [
-        ("2 hours",   2 * 3600),
-        ("4 hours",   4 * 3600),
-        ("8 hours",   8 * 3600),
-        ("12 hours", 12 * 3600),
-    ]
+    @AppStorage(FullDayJournal.key) private var journalOn = true
 
     var body: some View {
         NavigationStack {
             Form {
-
-                // MARK: - Activities
                 Section {
                     NavigationLink {
-                        SetsView()
+                        GuideView(onNew: onNew)
                     } label: {
-                        Label("Activity Sets", systemImage: "square.grid.2x2")
+                        Label("Guide", systemImage: "lightbulb")
                     }
-                } header: {
-                    Text("Activities")
                 } footer: {
-                    Text("Create activity sets (e.g. Work, Personal) and assign activities to each. Activities can belong to multiple sets and carry a goal direction (Keep High, Keep Low, Neutral).")
+                    Text("How studies work, and what each part of Cadence does.")
                 }
 
-                // MARK: - Accountability
-                Section {
-                    Toggle(isOn: $accountable) {
-                        Label("Call Out Unlogged Time", systemImage: "exclamationmark.circle")
-                    }
-
-                    NavigationLink {
-                        TrackingWindowSettingsView()
-                    } label: {
-                        Label("Accountable Hours", systemImage: "clock.badge.checkmark")
-                    }
-                } header: {
-                    Text("Accountability")
-                } footer: {
-                    if accountable {
-                        Text("Unlogged time within your accountable hours (\(TrackingWindow.current.displayString)) is marked in the full-day journal and counted in each day's header. Insights adds unaccounted time, a focus score and good/bad colours for your goals.")
-                    } else {
-                        Text("Blank time stays quiet: no counts, no unaccounted totals, no red or green. The Journal's Ledger view always shows blank time so you can fill it in. Turn this on for work-style accountability.")
-                    }
-                }
-
-                // MARK: - Logging
-                Section {
-                    Picker("Confirm long spans over", selection: $retroConfirmThreshold) {
-                        ForEach(thresholdOptions, id: \.value) { option in
-                            Text(option.label).tag(option.value)
-                        }
-                    }
-                } header: {
-                    Text("Logging")
-                } footer: {
-                    Text("Logging a stretch longer than this asks you to check where it starts first, so a forgotten morning doesn't become one huge entry.")
-                }
-
-                // MARK: - General
-                Section {
+                Section("General") {
                     Picker("Appearance", selection: $appTheme) {
                         ForEach(AppTheme.allCases) { theme in
                             Text(theme.rawValue).tag(theme)
                         }
                     }
-
                     NavigationLink {
                         InterfaceSettingsView()
                     } label: {
                         Label("Interface & Haptics", systemImage: "hand.tap.fill")
                     }
-                } header: {
-                    Text("General")
-                }
-
-                // MARK: - Journal
-                Section {
-                    NavigationLink {
-                        JournalSettingsView()
-                    } label: {
-                        Label("Journal & Reflection", systemImage: "sun.horizon")
-                    }
-                } header: {
-                    Text("Journal")
-                } footer: {
-                    Text("Set morning intention and evening reflection reminders. Intentions and reflections open and close each day in the full-day journal.")
-                }
-
-                // MARK: - Tracking Behavior
-                Section {
-                    NavigationLink {
-                        TimerDisplaySettingsView()
-                    } label: {
-                        Label("Timer & Display", systemImage: "timer")
-                    }
-
                     NavigationLink {
                         NotificationSettingsView()
                     } label: {
                         Label("Notifications", systemImage: "bell.fill")
                     }
-                } header: {
-                    Text("Tracking Behavior")
-                } footer: {
-                    Text("Timer alerts and notification preferences, including inactivity reminders. Timers keep running while the app is in the background or closed — nothing is auto-stopped.")
                 }
 
-                // MARK: - Data & Storage
+                if journalOn {
+                    Section {
+                        NavigationLink {
+                            FullDayJournalSettingsView()
+                        } label: {
+                            Label("Full-Day Journal", systemImage: "book")
+                        }
+                    } footer: {
+                        Text("Activity sets, unlogged time, reminders and the timer.")
+                    }
+                }
+
                 Section {
                     NavigationLink {
                         DataManagementView()
                     } label: {
                         Label("Data Management", systemImage: "externaldrive.fill")
                     }
-                } header: {
-                    Text("Data & Storage")
                 } footer: {
-                    Text("Export your entries and notes as CSV, create backups, or archive old records. Timesheet PDFs are exported from Insights.")
+                    Text(journalOn
+                         ? "Create or restore a backup, export the journal as CSV, or archive old records. Timesheet PDFs are exported from Insights."
+                         : "Create a backup, or restore one.")
                 }
 
-                // MARK: - About
-                Section {
-                    HStack {
-                        Text("Version")
-                        Spacer()
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Link(destination: Self.privacyPolicy) {
-                        LabeledContent {
-                            Image(systemName: "arrow.up.right")
-                                .accessibilityHidden(true)
-                        } label: {
-                            Label("Privacy Policy", systemImage: "hand.raised")
-                        }
-                    }
-                    .accessibilityHint("Opens in your browser")
-
-                    DisclosureGroup {
-                        VStack(alignment: .leading, spacing: 16) {
-
-                            tipRow(
-                                icon: "hand.tap",
-                                tint: .blue,
-                                title: "Tap to Log, Hold to Time",
-                                body: "Tap an activity to label the time since your last entry — nothing to arm, nothing to forget. Hold an activity to start a live timer instead; while it runs, tapping another activity switches it, and Stop goes back to logging."
-                            )
-
-                            tipRow(
-                                icon: "tag.fill",
-                                tint: .green,
-                                title: "Labeling Long Spans",
-                                body: "Stretches longer than your confirm threshold open a sheet where you can adjust the start time. Anything before the start stays blank in your journal, and you can fill it in later."
-                            )
-
-                            tipRow(
-                                icon: "timer",
-                                tint: .orange,
-                                title: "Session Timer",
-                                body: "Hold an activity and choose Start with goal, or tap the bell on a running timer. You'll get an alert (with sound and haptics) when time's up, even if the app is backgrounded."
-                            )
-
-                            tipRow(
-                                icon: "note.text",
-                                tint: .blue,
-                                title: "Notes & Tags",
-                                body: "Every note belongs to an entry. Write one from the card that appears after each tap, from a running timer, or by tapping an entry. Use #hashtags to group notes, then filter or search them in the Journal."
-                            )
-
-                            tipRow(
-                                icon: "sun.horizon.fill",
-                                tint: .orange,
-                                title: "Intentions & Reflections",
-                                body: "Set a daily intention each morning and write a reflection each evening. The intention opens the day and the reflection closes it, in the full-day journal. The reflection editor shows a one-line summary of your day."
-                            )
-
-                            tipRow(
-                                icon: "square.grid.2x2.fill",
-                                tint: .purple,
-                                title: "Activity Sets & Schedules",
-                                body: "Organize activities into palettes (Work, Personal, etc.). Create schedules to auto-switch the active set on a timetable so Cadence shows you the right activities at the right time."
-                            )
-
-                            tipRow(
-                                icon: "hand.tap.fill",
-                                tint: .teal,
-                                title: "Fixing Your Record",
-                                body: "Tap any entry for its page: notes, times, split or delete. In the Journal, switch to Ledger to fill blank time, swipe to edit or delete, or tap Select to merge entries that follow each other."
-                            )
-
-                            tipRow(
-                                icon: "clock.badge.checkmark",
-                                tint: .indigo,
-                                title: "Accountable Hours",
-                                body: "With Call Out Unlogged Time on, only the hours you set here (say, 09:00–18:00 on weekdays) are checked for blank time. Anything you log outside them is still kept and shown."
-                            )
-
-                            tipRow(
-                                icon: "doc.text.fill",
-                                tint: .gray,
-                                title: "Timesheet Export",
-                                body: "Generate a supervisor-ready PDF for any period from Insights (the share button): chronological rows, day subtotals, breaks, notes, and unaccounted time as its own labeled line."
-                            )
-
-                            tipRow(
-                                icon: "bell.badge.fill",
-                                tint: .red,
-                                title: "Inactivity Reminder",
-                                body: "Enable a nudge if you forget to log. Cadence will notify you after a configurable period of no activity, so you can pick up where you left off."
-                            )
-                        }
-                        .padding(.vertical, 4)
-                    } label: {
-                        Label("Feature Guide", systemImage: "lightbulb.fill")
-                    }
-                } header: {
-                    Text("About")
-                }
+                AboutSection()
             }
             .navigationTitle("Settings")
         }
     }
+}
 
-    // MARK: - Tip Row Helper
+private struct AboutSection: View {
+    /// Has to match the policy address in App Store Connect.
+    private static let privacyPolicy = URL(string: "https://github.com/ezekielcroe/Cadence/blob/main/Privacy_policy.md")!
 
-    private func tipRow(icon: String, tint: Color, title: String, body: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .foregroundStyle(tint)
-                .font(.body)
-                .frame(width: 24, alignment: .center)
-                .padding(.top, 1)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                Text(body)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    var body: some View {
+        Section("About") {
+            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
+            Link(destination: Self.privacyPolicy) {
+                LabeledContent {
+                    Image(systemName: "arrow.up.right")
+                        .accessibilityHidden(true)
+                } label: {
+                    Label("Privacy Policy", systemImage: "hand.raised")
+                }
             }
+            .accessibilityHint("Opens in your browser")
         }
     }
 }
@@ -336,6 +166,7 @@ struct TimerDisplaySettingsView: View {
 
 struct NotificationSettingsView: View {
     @AppStorage("notificationsEnabled") private var notificationsEnabled = true
+    @AppStorage(FullDayJournal.key) private var journalOn = true
     @AppStorage("inactivityReminderEnabled") private var inactivityEnabled = false
     @AppStorage("inactivityReminderInterval") private var inactivityInterval: Double = 1800
 
@@ -352,36 +183,26 @@ struct NotificationSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Cadence can notify you about timer completions, scheduled set changes, and inactivity.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
                 Toggle("Enable Notifications", isOn: $notificationsEnabled)
                     .onChange(of: notificationsEnabled) { _, newValue in
                         if newValue { checkAndRequestNotificationPermission() }
                     }
-            } header: {
-                Text("Notifications")
+            } footer: {
+                Text("With these off, studies can’t prompt you. The daily check still waits on Today, and prompts that log without asking carry on.")
             }
 
             if notificationsEnabled {
-                Section {
-                    notificationRow(
-                        icon: "timer",
-                        tint: .red,
-                        text: "Session timer completion — plays an alert sound and vibrates when your target duration is reached, including when it completes while the app is closed."
-                    )
-                    notificationRow(
-                        icon: "arrow.triangle.swap",
-                        tint: .blue,
-                        text: "Set auto-switch — tells you when a scheduled rule changes your active activity set."
-                    )
-                } header: {
-                    Text("What You'll Receive")
+                Section("What You'll Receive") {
+                    Label("Prompts you’ve added to your studies", systemImage: "bell")
+                    Label("The daily check for any you missed", systemImage: "checklist")
+                    if journalOn {
+                        Label("The end of a session timer, with a sound, even while Cadence is closed", systemImage: "timer")
+                        Label("Your activity set changing on a schedule", systemImage: "arrow.triangle.swap")
+                    }
                 }
+            }
 
+            if notificationsEnabled && journalOn {
                 // MARK: Inactivity Reminder
                 Section {
                     Toggle("Inactivity Reminder", isOn: $inactivityEnabled)
@@ -424,21 +245,7 @@ struct NotificationSettingsView: View {
             }
             Button("Cancel", role: .cancel) { notificationsEnabled = false }
         } message: {
-            Text("Please enable notifications in Settings to receive activity reminders and timer alerts.")
-        }
-    }
-
-    // MARK: - Notification Row Helper
-
-    private func notificationRow(icon: String, tint: Color, text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
-                .foregroundStyle(tint)
-                .font(.caption)
-                .frame(width: 20, alignment: .center)
-                .padding(.top, 2)
-            Text(text)
-                .font(.caption)
+            Text("Turn on notifications for Cadence in Settings to get prompts and reminders.")
         }
     }
 
@@ -527,5 +334,5 @@ struct InterfaceSettingsView: View {
 // MARK: - Preview
 
 #Preview {
-    SettingsView().modelContainer(try! CadenceSchema.makeContainer(inMemory: true))
+    SettingsView(onNew: { _ in }).modelContainer(try! CadenceSchema.makeContainer(inMemory: true))
 }

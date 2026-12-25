@@ -39,8 +39,8 @@ struct ContentView: View {
                         .tag(AppTab.insights)
                 }
 
-                // Settings — includes Sets management
-                SettingsView()
+                // Settings — the guide, and the journal's own page of settings
+                SettingsView(onNew: { newStudy = $0 })
                     .tabItem { Label("Settings", systemImage: "gear") }
                     .tag(AppTab.settings)
             }
@@ -71,12 +71,14 @@ struct ContentView: View {
 /// Keeps the "any you missed?" reminders in step with the studies.
 private struct StudyReminderSync: View {
     @Query private var studies: [Study]
+    @AppStorage("notificationsEnabled") private var notificationsEnabled = true
 
     var body: some View {
+        let reminders = StudyReminders.upcoming(for: studies)
         Color.clear
-            .onChange(of: StudyReminders.upcoming(for: studies), initial: true) { _, reminders in
-                StudyReminders.schedule(reminders)
-            }
+            .onChange(of: reminders, initial: true) { StudyReminders.schedule(reminders) }
+            // Switched off, this clears the ones already scheduled.
+            .onChange(of: notificationsEnabled) { StudyReminders.schedule(reminders) }
     }
 }
 

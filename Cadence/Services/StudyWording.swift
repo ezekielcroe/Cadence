@@ -56,6 +56,9 @@ enum StudyText {
         "between \(Self.hour(hour, locale: locale)) and \(Self.hour(hour + 1, locale: locale))"
     }
 
+    /// Why another study can't start yet.
+    static let allRunning = "Three studies are running. You can start another when one finishes."
+
     static func longDate(_ date: Date) -> String {
         date.formatted(.dateTime.weekday(.wide).day().month(.wide))
     }
@@ -152,11 +155,9 @@ extension StudyProgress {
             }
         }
         if entryCount >= Self.fewestForPattern, let rates = weekendRates(calendar: calendar) {
-            let weekend = rateText(rates.weekend), other = rateText(rates.other)
             facts.append(StudyFact(
                 title: checkTime == .morning ? "Fridays and Saturdays" : "Weekends",
-                text: weekend == other ? "\(weekend) a \(unit), the same as other \(unit)s."
-                                       : "\(weekend) a \(unit), against \(other) on other \(unit)s."
+                text: weekendText(rates.weekend, other: rates.other)
             ))
         }
         let sample = entryCount < Self.fewestForPattern
@@ -172,6 +173,14 @@ extension StudyProgress {
     /// "8 entries in 13 nights", over the days something is known about.
     var sampleText: String {
         "\(StudyText.entries(entryCount)) in \(StudyText.quantity(knownDays.count, unit))"
+    }
+
+    /// "2.5 a night, against 1.6 on other nights." Says "none" for a zero.
+    private func weekendText(_ weekend: Double, other: Double) -> String {
+        let weekend = rateText(weekend), other = rateText(other), none = rateText(0)
+        if weekend == other { return "\(weekend) a \(unit), the same as other \(unit)s." }
+        if weekend == none { return "None, against \(other) a \(unit) on other \(unit)s." }
+        return "\(weekend) a \(unit), against \(other == none ? "none" : other) on other \(unit)s."
     }
 
     private func rateText(_ rate: Double) -> String {

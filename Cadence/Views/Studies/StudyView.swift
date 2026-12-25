@@ -35,13 +35,11 @@ struct StudyView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                StudyHeadline(question: study.question, finding: progress.finding(comparedWith: earlier?.progress))
-                if progress.entryCount > 0 {
-                    StudyChart(progress: progress, colorIndex: study.colorIndex)
-                }
-                StudyFactList(facts: progress.facts(cue: study.cue, guess: study.guess,
-                                                    buttonLabel: study.buttonLabel, earlier: earlier),
-                              entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
+                StudyReport(question: study.question, finding: progress.finding(comparedWith: earlier?.progress),
+                            progress: progress, colorIndex: study.colorIndex,
+                            facts: progress.facts(cue: study.cue, guess: study.guess,
+                                                  buttonLabel: study.buttonLabel, earlier: earlier),
+                            entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
                 if !progress.isFinished { StudyPromptsPanel(study: study) }
                 if progress.isFinished {
                     StudyNextSteps(
@@ -95,58 +93,6 @@ struct StudyView: View {
     }
 }
 
-private struct StudyHeadline: View {
-    let question: String
-    let finding: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(question)
-                .foregroundStyle(.secondary)
-            Text(finding)
-                .font(.title.bold())
-                .accessibilityAddTraits(.isHeader)
-        }
-        .padding(.horizontal, 4)
-    }
-}
-
-private struct StudyFactList: View {
-    let facts: [StudyFact]
-    let entriesRoute: StudyEntriesRoute?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(facts) { fact in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(fact.title).font(.headline)
-                    Text(fact.text).foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 11)
-                .accessibilityElement(children: .combine)
-                if fact.id != facts.last?.id || entriesRoute != nil { Divider() }
-            }
-            if let entriesRoute {
-                NavigationLink(value: entriesRoute) {
-                    HStack {
-                        Text("All entries")
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(.vertical, 13)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 16)
-        .studyPanel(padding: 0)
-    }
-}
-
 private struct StudyNextSteps: View {
     let canStart: Bool
     let onChange: () -> Void
@@ -165,7 +111,7 @@ private struct StudyNextSteps: View {
             }
             .disabled(!canStart)
             if !canStart {
-                Text("Three studies are running. You can start another when one finishes.")
+                Text(StudyText.allRunning)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

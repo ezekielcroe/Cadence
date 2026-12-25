@@ -32,13 +32,14 @@ struct StudiesView: View {
                 } header: {
                     Text("Running")
                 } footer: {
-                    Text(isFull ? "Three studies are running. You can start another when one finishes."
+                    Text(isFull ? StudyText.allRunning
                                 : "Up to three at once, so Today stays short.")
                 }
 
-                if !finished.isEmpty {
-                    Section("Finished") {
-                        ForEach(finished) { StudyRow(study: $0, earlier: StudyStore.earlier(than: $0, in: studies)) }
+                Section("Finished") {
+                    ForEach(finished) { StudyRow(study: $0, earlier: StudyStore.earlier(than: $0, in: studies)) }
+                    if finished.isEmpty {
+                        NavigationLink("See an example result", value: ExampleRoute())
                     }
                 }
 
@@ -89,5 +90,6 @@ extension View {
         self
             .navigationDestination(for: StudyRoute.self) { StudyView(studyID: $0.studyID, onNew: onNew) }
             .navigationDestination(for: StudyEntriesRoute.self) { StudyEntriesView(studyID: $0.studyID) }
+            .navigationDestination(for: ExampleRoute.self) { _ in ExampleResultView(onNew: onNew) }
     }
 }
