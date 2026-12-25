@@ -128,9 +128,9 @@ struct EntryDetailView: View {
                     Button(role: .destructive) {
                         showingDeleteConfirm = true
                     } label: {
-                        Label("Delete Entry", systemImage: "trash")
+                        // A list would give the icon the app's blue.
+                        Label("Delete Entry", systemImage: "trash").foregroundStyle(.red)
                     }
-                    .tint(.red)
                 } else {
                     Label("This timer is still running. Stop it in the full-day journal to edit it.",
                           systemImage: "timer")
