@@ -794,7 +794,7 @@ class TimeTrackingManager: ObservableObject {
     // MARK: - Notifications
 
     private func notifySetSwitch(setName: String, ruleName: String) {
-        guard notificationsEnabled else { return }
+        guard notificationsEnabled, FullDayJournal.isEnabled(in: defaults) else { return }
         let content = UNMutableNotificationContent()
         content.title = "Activity Set Changed"
         content.body = "\(ruleName): Switched to \(setName)"
@@ -815,7 +815,7 @@ class TimeTrackingManager: ObservableObject {
     }
 
     private func scheduleInactivityReminder() {
-        guard notificationsEnabled,
+        guard notificationsEnabled, FullDayJournal.isEnabled(in: defaults),
               defaults.bool(forKey: "inactivityReminderEnabled") else { return }
 
         let interval = defaults.double(forKey: "inactivityReminderInterval")
@@ -833,7 +833,7 @@ class TimeTrackingManager: ObservableObject {
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: reminderInterval, repeats: false)))
     }
 
-    private func cancelInactivityReminder() {
+    func cancelInactivityReminder() {
         notifications.removePendingNotificationRequests(withIdentifiers: ["inactivityReminder"])
     }
 

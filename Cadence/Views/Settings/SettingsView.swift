@@ -69,7 +69,7 @@ struct SettingsView: View {
                     Text("Accountability")
                 } footer: {
                     if accountable {
-                        Text("Unlogged time within your accountable hours (\(TrackingWindow.current.displayString)) is marked on Today and in the Journal and counted in each day's header. Insights adds unaccounted time, a focus score and good/bad colours for your goals.")
+                        Text("Unlogged time within your accountable hours (\(TrackingWindow.current.displayString)) is marked in the full-day journal and counted in each day's header. Insights adds unaccounted time, a focus score and good/bad colours for your goals.")
                     } else {
                         Text("Blank time stays quiet: no counts, no unaccounted totals, no red or green. The Journal's Ledger view always shows blank time so you can fill it in. Turn this on for work-style accountability.")
                     }
@@ -115,7 +115,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Journal")
                 } footer: {
-                    Text("Set morning intention and evening reflection reminders. Intentions and reflections open and close each day on Today and in the Journal.")
+                    Text("Set morning intention and evening reflection reminders. Intentions and reflections open and close each day in the full-day journal.")
                 }
 
                 // MARK: - Tracking Behavior
@@ -194,7 +194,7 @@ struct SettingsView: View {
                                 icon: "sun.horizon.fill",
                                 tint: .orange,
                                 title: "Intentions & Reflections",
-                                body: "Set a daily intention each morning and write a reflection each evening. The intention opens the day and the reflection closes it, on Today and in the Journal. The reflection editor shows a one-line summary of your day."
+                                body: "Set a daily intention each morning and write a reflection each evening. The intention opens the day and the reflection closes it, in the full-day journal. The reflection editor shows a one-line summary of your day."
                             )
 
                             tipRow(

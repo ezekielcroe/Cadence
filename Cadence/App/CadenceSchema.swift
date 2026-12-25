@@ -22,6 +22,8 @@ enum CadenceSchema {
         Remark.self,
         DayNote.self,
         DailySummary.self,   // was missing: HistoryManager inserts it on every block save
+        Study.self,
+        StudyEntry.self,
     ] }
 
     static var schema: Schema { Schema(models) }

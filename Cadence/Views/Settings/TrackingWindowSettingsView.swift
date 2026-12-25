@@ -39,7 +39,7 @@ struct TrackingWindowSettingsView: View {
             Section {
                 Toggle("Limit accountable hours", isOn: $window.isEnabled)
             } footer: {
-                Text("Off: every hour of the day counts, so blank time anywhere can be marked as unlogged. On: only the hours below are checked, and the counter on Today never starts before them. Anything you log outside these hours is kept and shown; it is just never asked for. Unlogged time is only marked when Call Out Unlogged Time is on in Settings.")
+                Text("Off: every hour of the day counts, so blank time anywhere can be marked as unlogged. On: only the hours below are checked, and the full-day journal's clock never starts before them. Anything you log outside these hours is kept and shown; it is just never asked for. Unlogged time is only marked when Call Out Unlogged Time is on in Settings.")
             }
 
             if window.isEnabled {

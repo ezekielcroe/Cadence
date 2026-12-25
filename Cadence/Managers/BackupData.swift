@@ -11,12 +11,14 @@ struct BackupData: Codable {
     let remarks: [RemarkDTO]
     let dayNotes: [DayNoteDTO]
     let schedules: [ScheduleDTO]?     // nil in backups older than 4.1
+    let studies: [StudyDTO]?          // nil in backups older than 4.2
 }
 
 struct BackupMetadata: Codable {
     // 4.0: Activity.setID → setIDs (many-to-many sets)
     // 4.1: pauses, goals and schedules
-    var version: String = "4.1"
+    // 4.2: studies
+    var version: String = "4.2"
     let exportDate: Date
     let recordCount: Int
     let appVersion: String
@@ -83,6 +85,89 @@ struct ScheduleDTO: Codable {
     let daysOfWeek:  [Int]
 }
 
+struct StudyDTO: Codable {
+    let id:              UUID
+    let question:        String
+    let name:            String
+    let buttonLabel:     String
+    let cue:             String
+    let guess:           String
+    let kindRaw:         String
+    let aimRaw:          String
+    let checkTimeRaw:    String
+    let targetDays:      Int
+    let lengthDays:      Int
+    let firstDayKey:     Int
+    let checkedDays:     [Int]
+    let createdAt:       Date
+    let colorIndex:      Int
+    let timerStartedAt:  Date?
+    let stoppedAt:       Date?
+    let resultSeenAt:    Date?
+    let comparedStudyID: UUID?
+    let entries:         [StudyEntryDTO]
+
+    init(_ study: Study) {
+        id              = study.id
+        question        = study.question
+        name            = study.name
+        buttonLabel     = study.buttonLabel
+        cue             = study.cue
+        guess           = study.guess
+        kindRaw         = study.kindRaw
+        aimRaw          = study.aimRaw
+        checkTimeRaw    = study.checkTimeRaw
+        targetDays      = study.targetDays
+        lengthDays      = study.lengthDays
+        firstDayKey     = study.firstDayKey
+        checkedDays     = study.checkedDays
+        createdAt       = study.createdAt
+        colorIndex      = study.colorIndex
+        timerStartedAt  = study.timerStartedAt
+        stoppedAt       = study.stoppedAt
+        resultSeenAt    = study.resultSeenAt
+        comparedStudyID = study.comparedStudyID
+        entries         = study.entries.map(StudyEntryDTO.init)
+    }
+
+    /// Adds the study and its entries to `context`.
+    func restore(into context: ModelContext) {
+        let study = Study(question: question, name: name, buttonLabel: buttonLabel,
+                          targetDays: targetDays, lengthDays: lengthDays, cue: cue, guess: guess,
+                          firstDayKey: firstDayKey, createdAt: createdAt, colorIndex: colorIndex)
+        study.id              = id
+        study.kindRaw         = kindRaw
+        study.aimRaw          = aimRaw
+        study.checkTimeRaw    = checkTimeRaw
+        study.checkedDays     = checkedDays
+        study.timerStartedAt  = timerStartedAt
+        study.stoppedAt       = stoppedAt
+        study.resultSeenAt    = resultSeenAt
+        study.comparedStudyID = comparedStudyID
+        context.insert(study)
+        for dto in entries {
+            let entry = StudyEntry(time: dto.time, duration: dto.duration, addedLater: dto.addedLater)
+            entry.id = dto.id
+            context.insert(entry)
+            entry.study = study
+        }
+    }
+}
+
+struct StudyEntryDTO: Codable {
+    let id:         UUID
+    let time:       Date
+    let duration:   TimeInterval?
+    let addedLater: Bool
+
+    init(_ entry: StudyEntry) {
+        id         = entry.id
+        time       = entry.time
+        duration   = entry.duration
+        addedLater = entry.addedLater
+    }
+}
+
 // MARK: - Manager Class
 
 class DataArchiveManager {
@@ -104,6 +189,7 @@ class DataArchiveManager {
         let allRemarks = try modelContext.fetch(FetchDescriptor<Remark>())
         let allNotes   = try modelContext.fetch(FetchDescriptor<DayNote>())
         let rules      = try modelContext.fetch(FetchDescriptor<TimeBlockRule>())
+        let studies    = try modelContext.fetch(FetchDescriptor<Study>())
 
         let blockIDs = Set(blocks.map { $0.id })
 
@@ -179,7 +265,7 @@ class DataArchiveManager {
         let backup = BackupData(
             metadata: metadata, activities: activityDTOs, activitySets: setDTOs,
             timeBlocks: blockDTOs, remarks: remarkDTOs, dayNotes: noteDTOs,
-            schedules: scheduleDTOs
+            schedules: scheduleDTOs, studies: studies.map(StudyDTO.init)
         )
 
         let encoder = JSONEncoder()
@@ -197,7 +283,17 @@ class DataArchiveManager {
 
     // MARK: - Import
 
-    func restoreFromArchive(url: URL) throws -> Int {
+    /// What a restore added. Anything already in the app is skipped.
+    struct Restored {
+        var blocks = 0
+        var dayNotes = 0
+        var studyRecords = 0
+
+        var records: Int { blocks + studyRecords }
+        var hasJournal: Bool { blocks + dayNotes > 0 }
+    }
+
+    func restoreFromArchive(url: URL) throws -> Restored {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
 
@@ -206,7 +302,7 @@ class DataArchiveManager {
         decoder.dateDecodingStrategy = .iso8601
         let backup = try decoder.decode(BackupData.self, from: data)
 
-        var restoredCount = 0
+        var restored = Restored()
 
         // Restore sets first, then build a lookup for relationship wiring
         let existingSetIDs = try Set(modelContext.fetch(FetchDescriptor<ActivitySet>()).map { $0.id })
@@ -252,7 +348,7 @@ class DataArchiveManager {
                 block.pauseStartTime = open.start
             }
             modelContext.insert(block)
-            restoredCount += 1
+            restored.blocks += 1
         }
 
         // Restore remarks
@@ -271,6 +367,7 @@ class DataArchiveManager {
             note.intentionUpdatedAt  = dto.intentionUpdatedAt
             note.reflectionUpdatedAt = dto.reflectionUpdatedAt
             modelContext.insert(note)
+            restored.dayNotes += 1
         }
 
         // Restore schedules
@@ -283,8 +380,15 @@ class DataArchiveManager {
             modelContext.insert(rule)
         }
 
+        // Restore studies with their entries
+        let existingStudyIDs = try Set(modelContext.fetch(FetchDescriptor<Study>()).map { $0.id })
+        for dto in backup.studies ?? [] where !existingStudyIDs.contains(dto.id) {
+            dto.restore(into: modelContext)
+            restored.studyRecords += 1 + dto.entries.count
+        }
+
         try modelContext.save()
-        return restoredCount
+        return restored
     }
 
     // MARK: - Prune

@@ -629,7 +629,7 @@ private struct JournalMonthList: View {
             Text(filtering ? "Nothing matches this filter" : "Nothing this month")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text(filtering ? "Try another month, or clear the filter." : "Entries you log on the Today tab appear here.")
+            Text(filtering ? "Try another month, or clear the filter." : "Entries you log in the full-day journal appear here.")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }

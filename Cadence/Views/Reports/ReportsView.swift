@@ -40,7 +40,7 @@ struct ReportsView: View {
                         ContentUnavailableView(
                             "No Data",
                             systemImage: "chart.bar.xaxis",
-                            description: Text("Log a few activities on the Today tab to see insights here.")
+                            description: Text("Log a few activities in the full-day journal to see insights here.")
                         )
                     }
                 }

@@ -88,7 +88,7 @@ struct DataManagementView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Data Archive (JSON)", systemImage: "archivebox")
                         .font(.headline)
-                    Text("Create a full backup of your data including all notes, intentions and reflections. You can restore this later.")
+                    Text("Create a full backup of your data including studies, notes, intentions and reflections. You can restore this later.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -111,7 +111,7 @@ struct DataManagementView: View {
                     Label("Free Up Space", systemImage: "trash")
                         .font(.headline)
                         .foregroundStyle(.red)
-                    Text("Save old records to a file, then remove them from the app. Their notes, intentions and reflections are also removed. Nothing is removed unless you save or send the file.")
+                    Text("Save old records to a file, then remove them from the app. Their notes, intentions and reflections are also removed, and your studies are kept. Nothing is removed unless you save or send the file.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -235,7 +235,9 @@ struct DataManagementView: View {
         case .success(let url):
             let manager = DataArchiveManager(modelContext: modelContext)
             do {
-                restoreCount = try manager.restoreFromArchive(url: url)
+                let restored = try manager.restoreFromArchive(url: url)
+                if restored.hasJournal { FullDayJournal.turnOn() }
+                restoreCount = restored.records
                 showingRestoreSuccess = true
             } catch {
                 report("That file couldn't be restored. Check that it's a Cadence backup.", error)

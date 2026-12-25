@@ -4,40 +4,76 @@ import SwiftData
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var timeTrackingManager: TimeTrackingManager?
-    @State private var selectedTab = 0 // Today
+    @State private var selectedTab = AppTab.today
+    @State private var todayPath = NavigationPath()
+    @State private var newStudy: StudyDraft?
+    @AppStorage(FullDayJournal.key) private var journalOn = true
+
+    private enum AppTab {
+        case today, studies, journal, insights, settings
+    }
 
     var body: some View {
-        Group {
-            if let manager = timeTrackingManager {
-                TabView(selection: $selectedTab) {
+        if let manager = timeTrackingManager {
+            TabView(selection: $selectedTab) {
 
-                    // Tab 0: Today — the day so far, the "now" card and the activity grid
-                    TodayView(manager: manager)
-                        .tabItem { Label("Today", systemImage: "sun.max") }
-                        .tag(0)
+                // Today — running studies, the daily check, and the way into the full-day page
+                TodayView(manager: manager, path: $todayPath, onNew: { newStudy = $0 })
+                    .tabItem { Label("Today", systemImage: "sun.max") }
+                    .tag(AppTab.today)
 
-                    // Tab 1: Journal — past days as diary pages, or the Ledger to edit them
+                // Studies — running and finished, and the full-day journal switch
+                StudiesView(manager: manager, onNew: { newStudy = $0 })
+                    .tabItem { Label("Studies", systemImage: "circle.grid.3x3") }
+                    .tag(AppTab.studies)
+
+                if journalOn {
+                    // Journal — past days as diary pages, or the Ledger to edit them
                     JournalView()
                         .tabItem { Label("Journal", systemImage: "book") }
-                        .tag(1)
+                        .tag(AppTab.journal)
 
-                    // Tab 2: Insights — periodic summaries
+                    // Insights — periodic summaries of the full-day journal
                     ReportsView()
                         .tabItem { Label("Insights", systemImage: "chart.xyaxis.line") }
-                        .tag(2)
-
-                    // Tab 3: Settings — includes Sets management
-                    SettingsView()
-                        .tabItem { Label("Settings", systemImage: "gear") }
-                        .tag(3)
+                        .tag(AppTab.insights)
                 }
-            } else {
-                ProgressView("Loading Cadence...")
-                    .onAppear {
-                        timeTrackingManager = TimeTrackingManager(modelContext: modelContext)
-                    }
+
+                // Settings — includes Sets management
+                SettingsView()
+                    .tabItem { Label("Settings", systemImage: "gear") }
+                    .tag(AppTab.settings)
             }
+            .background { StudyReminderSync() }
+            .onChange(of: journalOn) { _, isOn in
+                JournalNotificationManager.shared.rescheduleAll()
+                if !isOn { manager.cancelInactivityReminder() }
+            }
+            .sheet(item: $newStudy) { draft in
+                NewStudyView(draft: draft) {
+                    // Show the new card, wherever the study was started from.
+                    todayPath = NavigationPath()
+                    selectedTab = .today
+                }
+            }
+        } else {
+            ProgressView("Loading Cadence...")
+                .onAppear {
+                    timeTrackingManager = TimeTrackingManager(modelContext: modelContext)
+                }
         }
+    }
+}
+
+/// Keeps the "any you missed?" reminders in step with the studies.
+private struct StudyReminderSync: View {
+    @Query private var studies: [Study]
+
+    var body: some View {
+        Color.clear
+            .onChange(of: StudyReminders.upcoming(for: studies), initial: true) { _, reminders in
+                StudyReminders.schedule(reminders)
+            }
     }
 }
 

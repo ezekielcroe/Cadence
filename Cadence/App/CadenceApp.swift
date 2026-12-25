@@ -14,6 +14,11 @@ struct CadenceApp: App {
             Accountability.migrateDefaultIfNeeded()
             modelContainer = try CadenceSchema.makeContainer()
             
+            let context = modelContainer.mainContext
+            let entries = (try? context.fetchCount(FetchDescriptor<TimeBlock>())) ?? 0
+            let notes = (try? context.fetchCount(FetchDescriptor<DayNote>())) ?? 0
+            FullDayJournal.migrateDefaultIfNeeded(hasEntries: entries + notes > 0)
+
             setupDefaultData()
             // Notification permission is now asked for when it's needed
             // (turning on a reminder, starting a timer with a goal).

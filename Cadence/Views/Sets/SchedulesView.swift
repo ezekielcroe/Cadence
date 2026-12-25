@@ -38,7 +38,7 @@ struct SchedulesView: View {
                     Label("Add Schedule", systemImage: "clock.badge.plus")
                 }
             } footer: {
-                Text("Schedules switch the active activity set automatically at the times you choose, so Today shows the right activities.")
+                Text("Schedules switch the active activity set automatically at the times you choose, so the full-day journal shows the right activities.")
             }
         }
         .listStyle(.insetGrouped)
@@ -223,7 +223,7 @@ struct ScheduleEditView: View {
             } header: {
                 Text("Associated Set")
             } footer: {
-                Text("While this schedule is active, Today shows this set's activities.")
+                Text("While this schedule is active, the full-day journal shows this set's activities.")
             }
 
             // MARK: - Schedules & Enabling Toggles

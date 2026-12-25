@@ -17,7 +17,7 @@ struct CadenceSchemaTests {
     @Test func everyModelTypeIsInTheSchema() {
         let names = Set(CadenceSchema.schema.entities.map(\.name))
         for expected in ["Activity", "ActivitySet", "TimeBlock", "TimeBlockRule",
-                         "Remark", "DayNote", "DailySummary"] {
+                         "Remark", "DayNote", "DailySummary", "Study", "StudyEntry"] {
             #expect(names.contains(expected), "\(expected) is missing from CadenceSchema")
         }
     }

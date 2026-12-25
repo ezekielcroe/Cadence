@@ -85,6 +85,18 @@ struct LogReceiptTests {
         #expect(pending.requests["inactivityReminder"] == nil)
     }
 
+    @Test func theInactivityReminderStopsWithTheJournal() {
+        let previousEnd = Date().addingTimeInterval(-5 * 60)
+        insertBlock(from: previousEnd.addingTimeInterval(-3600), to: previousEnd, in: context)
+        defaults.set(true, forKey: "inactivityReminderEnabled")
+        defaults.set(false, forKey: FullDayJournal.key)
+        let pending = PendingNotifications()
+        let manager = TimeTrackingManager(modelContext: context, defaults: defaults, notifications: pending)
+
+        manager.handleActivityTap(meetings)
+        #expect(pending.requests["inactivityReminder"] == nil)
+    }
+
     @Test func longSpanConfirmsFirstThenShowsAReceipt() throws {
         let previousEnd = Date().addingTimeInterval(-5 * 3600)   // over the 4h default
         insertBlock(from: previousEnd.addingTimeInterval(-3600), to: previousEnd, in: context)

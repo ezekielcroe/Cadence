@@ -85,6 +85,37 @@ struct BackupTests {
         #expect(restored.first?.daysOfWeek == [2, 3])
     }
 
+    @Test func studiesComeBackWithTheirEntries() throws {
+        var draft = StudyDraft()
+        draft.question = "How long do I read in bed?"
+        draft.guess = "Not long"
+        let study = StudyStore.start(draft, in: source.mainContext, now: day(2026, 12, 20, 10))
+        StudyStore.startTimer(study, in: source.mainContext, now: day(2026, 12, 20, 22))
+        StudyStore.stopTimer(study, in: source.mainContext, now: day(2026, 12, 20, 22, 25))
+        StudyStore.settle(study, day: 0, in: source.mainContext)
+        StudyStore.startTimer(study, in: source.mainContext, now: day(2026, 12, 21, 22))
+
+        let url = try DataArchiveManager(modelContext: source.mainContext).createArchive()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let first = try DataArchiveManager(modelContext: target.mainContext).restoreFromArchive(url: url)
+        let second = try DataArchiveManager(modelContext: target.mainContext).restoreFromArchive(url: url)
+        #expect(first.records == 2)          // the study and its one entry
+        #expect(!first.hasJournal)
+        #expect(second.records == 0)
+
+        let restored = try target.mainContext.fetch(FetchDescriptor<Study>())
+        #expect(restored.count == 1)
+        let copy = try #require(restored.first)
+        #expect(copy.id == study.id)
+        #expect(copy.kind == .timer)
+        #expect(copy.checkTime == .morning)
+        #expect(copy.guess == "Not long")
+        #expect(copy.checkedDays == [0])
+        #expect(copy.timerStartedAt == day(2026, 12, 21, 22))
+        #expect(copy.entries.map(\.duration) == [25 * 60])
+        #expect(StudyProgress(copy, now: day(2026, 12, 22, 9)) == StudyProgress(study, now: day(2026, 12, 22, 9)))
+    }
+
     @Test func aPausedTimerComesBackPaused() throws {
         let block = TimeBlock(activityID: UUID(), activityName: "Live", activityColor: "#000000",
                               activitySetID: nil, startTime: Date().addingTimeInterval(-3600))
@@ -112,7 +143,8 @@ struct BackupTests {
         try JSONSerialization.data(withJSONObject: json).write(to: url)
 
         let restored = try DataArchiveManager(modelContext: target.mainContext).restoreFromArchive(url: url)
-        #expect(restored == 1)
+        #expect(restored.records == 1)
+        #expect(restored.hasJournal)
     }
 
     // MARK: - Deleting old records

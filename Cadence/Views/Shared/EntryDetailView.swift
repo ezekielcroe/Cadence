@@ -117,7 +117,7 @@ struct EntryDetailView: View {
                         Label("Delete Entry", systemImage: "trash")
                     }
                 } else {
-                    Label("This timer is still running. Stop it on the Today tab to edit it.",
+                    Label("This timer is still running. Stop it in the full-day journal to edit it.",
                           systemImage: "timer")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

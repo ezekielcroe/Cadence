@@ -67,7 +67,7 @@ struct JournalSettingsView: View {
             // Description
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Intentions and reflections open and close each day on Today and in the Journal.")
+                    Text("Intentions and reflections open and close each day in the full-day journal.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text("Enable notifications to get a gentle daily prompt for each.")
