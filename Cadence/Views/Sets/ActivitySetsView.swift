@@ -1,6 +1,9 @@
-// ============================================================
-// FILE: Cadence/Views/Sets/ActivitySetsView.swift
-// ============================================================
+//
+//  ActivitySetsView.swift
+//  Cadence
+//
+//  Activity sets: list, detail, and adding activities to a set.
+//
 
 import SwiftUI
 import SwiftData
@@ -24,14 +27,16 @@ struct ActivitySetsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(set.name).font(.body)
-                                Text("\(set.activities.count) activit\(set.activities.count == 1 ? "y" : "ies")")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                HStack(spacing: 6) {
+                                    Text("\(set.activities.count) activit\(set.activities.count == 1 ? "y" : "ies")")
+                                }
+                                .font(.caption)
+                                .foregroundStyle(.inkSoft)
                             }
                             Spacer()
                             if set.isActive {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(Color.leaf)
                             }
                         }
                     }
@@ -43,8 +48,10 @@ struct ActivitySetsView: View {
                 }
             } footer: {
                 Text("Each set is a palette of activities for a specific context. The same activity can appear in multiple sets.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .listStyle(.insetGrouped)
         .navigationTitle("Activity Sets")
         .navigationBarTitleDisplayMode(.large)
@@ -61,12 +68,11 @@ struct ActivitySetsView: View {
             }
             modelContext.delete(set)
         }
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 
 // MARK: - ActivitySetDetailView
-// Moved here from SetsView.swift.
 
 struct ActivitySetDetailView: View {
     @Environment(\.modelContext) private var modelContext
@@ -95,17 +101,17 @@ struct ActivitySetDetailView: View {
                             }
                         }
                         activitySet.isActive = newValue
-                        try? modelContext.save()
+                        modelContext.saveOrLog()
                     }
                 ))
             } header: {
-                Text("Set Info")
+                SectionTitle("Set Info")
             }
 
             Section {
                 if sortedActivities.isEmpty {
                     Text("No activities yet — add some below.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .font(.subheadline)
                 } else {
                     ForEach(sortedActivities) { activity in
@@ -120,14 +126,15 @@ struct ActivitySetDetailView: View {
                             } label: {
                                 Label("Remove", systemImage: "minus.circle")
                             }
-                            .tint(.orange)
+                            .tint(.action)
                         }
                     }
                 }
             } header: {
-                Text("Activities")
+                SectionTitle("Activities")
             } footer: {
                 Text("Swipe left to remove an activity from this set. The activity stays in the library.")
+                    .foregroundStyle(.inkSoft)
             }
 
             Section {
@@ -139,15 +146,9 @@ struct ActivitySetDetailView: View {
                 }
             }
         }
+        .paper()
         .navigationTitle(activitySet.name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { try? modelContext.save() } label: {
-                    Text("Done").fontWeight(.semibold)
-                }
-            }
-        }
         .sheet(isPresented: $showingAddToSet) {
             AddToSetSheet(set: activitySet, allActivities: allActivities)
         }
@@ -158,13 +159,11 @@ struct ActivitySetDetailView: View {
 
     private func removeFromSet(_ activity: Activity) {
         activitySet.activities.removeAll { $0.id == activity.id }
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 
 // MARK: - AddToSetSheet
-// Moved here from SetsView.swift.
-// Shows all library activities NOT already in this set.
 
 struct AddToSetSheet: View {
     @Environment(\.modelContext) private var modelContext
@@ -200,12 +199,13 @@ struct AddToSetSheet: View {
                                 Spacer()
                                 if selectedIDs.contains(activity.id) {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(.blue)
+                                        .foregroundStyle(Color.accent)
                                 }
                             }
                         }
                         .buttonStyle(.plain)
                     }
+                    .paper()
                 }
             }
             .navigationTitle("Add to \(set.name)")
@@ -231,13 +231,12 @@ struct AddToSetSheet: View {
                 set.activities.append(activity)
             }
         }
-        try? modelContext.save()
+        modelContext.saveOrLog()
         dismiss()
     }
 }
 
 // MARK: - AddActivitySetView
-// Moved here from SetsView.swift.
 
 struct AddActivitySetView: View {
     @Environment(\.modelContext) private var modelContext
@@ -246,24 +245,29 @@ struct AddActivitySetView: View {
 
     var body: some View {
         NavigationStack {
-            Form { TextField("Set Name", text: $name) }
-                .navigationTitle("New Activity Set")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
-                    }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Add") { addSet() }
-                            .disabled(name.isEmpty)
-                    }
+            Form {
+                Section {
+                    TextField("Set Name", text: $name)
                 }
+            }
+            .paper()
+            .navigationTitle("New Activity Set")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") { addSet() }
+                        .disabled(name.isEmpty)
+                }
+            }
         }
     }
 
     private func addSet() {
         modelContext.insert(ActivitySet(name: name))
-        try? modelContext.save()
+        modelContext.saveOrLog()
         dismiss()
     }
 }

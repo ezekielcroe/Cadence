@@ -8,12 +8,18 @@ struct BackupData: Codable {
     let activities: [ActivityDTO]
     let activitySets: [ActivitySetDTO]
     let timeBlocks: [TimeBlockDTO]
-    let remarks: [RemarkDTO]          // NEW
-    let dayNotes: [DayNoteDTO]        // NEW
+    let remarks: [RemarkDTO]
+    let dayNotes: [DayNoteDTO]
+    let schedules: [ScheduleDTO]?     // nil in backups older than 4.1
+    let studies: [StudyDTO]?          // nil in backups older than 4.2
 }
 
 struct BackupMetadata: Codable {
-    var version: String = "4.0"   // Bumped: Activity.setID → setIDs (many-to-many sets)
+    // 4.0: Activity.setID → setIDs (many-to-many sets)
+    // 4.1: pauses, goals and schedules
+    // 4.2: studies
+    // 4.3: prompts, and which entries they logged
+    var version: String = "4.3"
     let exportDate: Date
     let recordCount: Int
     let appVersion: String
@@ -30,9 +36,10 @@ struct ActivityDTO: Codable {
 }
 
 struct ActivitySetDTO: Codable {
-    let id: UUID
-    let name: String
-    let isActive: Bool
+    let id:           UUID
+    let name:         String
+    let isActive:     Bool
+    let entryModeRaw: String?   // Optional for backward compatibility with older backups
 }
 
 struct TimeBlockDTO: Codable {
@@ -47,6 +54,9 @@ struct TimeBlockDTO: Codable {
     let pauseCount: Int
     let totalPauseDuration: TimeInterval
     let stopState: String
+    // nil in backups older than 4.1
+    let pauseSpans: [PauseSpan]?
+    let targetDuration: TimeInterval?
 }
 
 struct RemarkDTO: Codable {
@@ -64,6 +74,120 @@ struct DayNoteDTO: Codable {
     let reflection:          String
     let intentionUpdatedAt:  Date?   // nil for older backups — decodes safely
     let reflectionUpdatedAt: Date?   // nil for older backups — decodes safely
+}
+
+struct ScheduleDTO: Codable {
+    let id:          UUID
+    let name:        String
+    let startTime:   Date
+    let endTime:     Date
+    let linkedSetID: UUID?
+    let isEnabled:   Bool
+    let daysOfWeek:  [Int]
+}
+
+struct StudyDTO: Codable {
+    let id:              UUID
+    let question:        String
+    let name:            String
+    let buttonLabel:     String
+    let cue:             String
+    let guess:           String
+    let kindRaw:         String
+    let aimRaw:          String
+    let checkTimeRaw:    String
+    let targetDays:      Int
+    let lengthDays:      Int
+    let firstDayKey:     Int
+    let checkedDays:     [Int]
+    let createdAt:       Date
+    let colorIndex:      Int
+    let timerStartedAt:  Date?
+    let stoppedAt:       Date?
+    let resultSeenAt:    Date?
+    let comparedStudyID: UUID?
+    let prompts:         [StudyPrompt]?     // nil in backups older than 4.3
+    let entries:         [StudyEntryDTO]
+
+    init(_ study: Study) {
+        id              = study.id
+        question        = study.question
+        name            = study.name
+        buttonLabel     = study.buttonLabel
+        cue             = study.cue
+        guess           = study.guess
+        kindRaw         = study.kindRaw
+        aimRaw          = study.aimRaw
+        checkTimeRaw    = study.checkTimeRaw
+        targetDays      = study.targetDays
+        lengthDays      = study.lengthDays
+        firstDayKey     = study.firstDayKey
+        checkedDays     = study.checkedDays
+        createdAt       = study.createdAt
+        colorIndex      = study.colorIndex
+        timerStartedAt  = study.timerStartedAt
+        stoppedAt       = study.stoppedAt
+        resultSeenAt    = study.resultSeenAt
+        comparedStudyID = study.comparedStudyID
+        prompts         = study.prompts.map {
+            // Chosen apps and calendars only mean something on the device
+            // they were chosen on, so a restored prompt asks for them again.
+            var prompt = $0
+            switch prompt.trigger {
+            case .use(var use) where use.apps != nil:
+                use.apps = Data()
+                prompt.trigger = .use(use)
+            case .event(var event) where event.calendars != nil:
+                event.calendars = []
+                prompt.trigger = .event(event)
+            default:
+                break
+            }
+            return prompt
+        }
+        entries         = study.entries.map { StudyEntryDTO($0) }
+    }
+
+    /// Adds the study and its entries to `context`.
+    func restore(into context: ModelContext) {
+        let study = Study(question: question, name: name, buttonLabel: buttonLabel,
+                          targetDays: targetDays, lengthDays: lengthDays, cue: cue, guess: guess,
+                          firstDayKey: firstDayKey, createdAt: createdAt, colorIndex: colorIndex)
+        study.id              = id
+        study.kindRaw         = kindRaw
+        study.aimRaw          = aimRaw
+        study.checkTimeRaw    = checkTimeRaw
+        study.checkedDays     = checkedDays
+        study.timerStartedAt  = timerStartedAt
+        study.stoppedAt       = stoppedAt
+        study.resultSeenAt    = resultSeenAt
+        study.comparedStudyID = comparedStudyID
+        study.prompts         = prompts ?? []
+        context.insert(study)
+        for dto in entries {
+            let entry = StudyEntry(time: dto.time, duration: dto.duration, addedLater: dto.addedLater,
+                                   isAutomatic: dto.isAutomatic ?? false)
+            entry.id = dto.id
+            context.insert(entry)
+            entry.study = study
+        }
+    }
+}
+
+struct StudyEntryDTO: Codable {
+    let id:         UUID
+    let time:       Date
+    let duration:   TimeInterval?
+    let addedLater: Bool
+    let isAutomatic: Bool?     // nil in backups older than 4.3
+
+    init(_ entry: StudyEntry) {
+        id          = entry.id
+        time        = entry.time
+        duration    = entry.duration
+        addedLater  = entry.addedLater
+        isAutomatic = entry.isAutomatic
+    }
 }
 
 // MARK: - Manager Class
@@ -86,6 +210,8 @@ class DataArchiveManager {
         let sets       = try modelContext.fetch(FetchDescriptor<ActivitySet>())
         let allRemarks = try modelContext.fetch(FetchDescriptor<Remark>())
         let allNotes   = try modelContext.fetch(FetchDescriptor<DayNote>())
+        let rules      = try modelContext.fetch(FetchDescriptor<TimeBlockRule>())
+        let studies    = try modelContext.fetch(FetchDescriptor<Study>())
 
         let blockIDs = Set(blocks.map { $0.id })
 
@@ -102,7 +228,9 @@ class DataArchiveManager {
                 switchCount:         block.switchCount,
                 pauseCount:          block.pauseCount,
                 totalPauseDuration:  block.totalPauseDuration,
-                stopState:           block.stopState
+                stopState:           block.stopState,
+                pauseSpans:          block.pauseSpans,
+                targetDuration:      block.targetDuration
             )
         }
 
@@ -143,7 +271,12 @@ class DataArchiveManager {
                         color: act.color, setIDs: act.sets.map { $0.id },
                         sortOrder: act.sortOrder, goalRaw: act.goalRaw)
         }
-        let setDTOs = sets.map { ActivitySetDTO(id: $0.id, name: $0.name, isActive: $0.isActive) }
+        let setDTOs = sets.map { ActivitySetDTO(id: $0.id, name: $0.name, isActive: $0.isActive, entryModeRaw: nil) }
+
+        let scheduleDTOs = rules.map {
+            ScheduleDTO(id: $0.id, name: $0.name, startTime: $0.startTime, endTime: $0.endTime,
+                        linkedSetID: $0.linkedSetID, isEnabled: $0.isEnabled, daysOfWeek: $0.daysOfWeek)
+        }
 
         let metadata = BackupMetadata(
             exportDate:  Date(),
@@ -153,7 +286,8 @@ class DataArchiveManager {
 
         let backup = BackupData(
             metadata: metadata, activities: activityDTOs, activitySets: setDTOs,
-            timeBlocks: blockDTOs, remarks: remarkDTOs, dayNotes: noteDTOs
+            timeBlocks: blockDTOs, remarks: remarkDTOs, dayNotes: noteDTOs,
+            schedules: scheduleDTOs, studies: studies.map { StudyDTO($0) }
         )
 
         let encoder = JSONEncoder()
@@ -171,7 +305,17 @@ class DataArchiveManager {
 
     // MARK: - Import
 
-    func restoreFromArchive(url: URL) throws -> Int {
+    /// What a restore added. Anything already in the app is skipped.
+    struct Restored {
+        var blocks = 0
+        var dayNotes = 0
+        var studyRecords = 0
+
+        var records: Int { blocks + studyRecords }
+        var hasJournal: Bool { blocks + dayNotes > 0 }
+    }
+
+    func restoreFromArchive(url: URL) throws -> Restored {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
 
@@ -180,7 +324,7 @@ class DataArchiveManager {
         decoder.dateDecodingStrategy = .iso8601
         let backup = try decoder.decode(BackupData.self, from: data)
 
-        var restoredCount = 0
+        var restored = Restored()
 
         // Restore sets first, then build a lookup for relationship wiring
         let existingSetIDs = try Set(modelContext.fetch(FetchDescriptor<ActivitySet>()).map { $0.id })
@@ -219,8 +363,14 @@ class DataArchiveManager {
             block.pauseCount         = dto.pauseCount
             block.totalPauseDuration = dto.totalPauseDuration
             block.stopState          = dto.stopState
+            block.pauseSpans         = dto.pauseSpans ?? []
+            block.targetDuration     = dto.targetDuration
+            if dto.endTime == nil, let open = block.pauseSpans.last, open.end == nil {
+                block.isPaused       = true
+                block.pauseStartTime = open.start
+            }
             modelContext.insert(block)
-            restoredCount += 1
+            restored.blocks += 1
         }
 
         // Restore remarks
@@ -239,35 +389,59 @@ class DataArchiveManager {
             note.intentionUpdatedAt  = dto.intentionUpdatedAt
             note.reflectionUpdatedAt = dto.reflectionUpdatedAt
             modelContext.insert(note)
+            restored.dayNotes += 1
+        }
+
+        // Restore schedules
+        let existingRuleIDs = try Set(modelContext.fetch(FetchDescriptor<TimeBlockRule>()).map { $0.id })
+        for dto in backup.schedules ?? [] where !existingRuleIDs.contains(dto.id) {
+            let rule = TimeBlockRule(name: dto.name, startTime: dto.startTime, endTime: dto.endTime,
+                                     linkedSetID: dto.linkedSetID, daysOfWeek: dto.daysOfWeek)
+            rule.id        = dto.id
+            rule.isEnabled = dto.isEnabled
+            modelContext.insert(rule)
+        }
+
+        // Restore studies with their entries
+        let existingStudyIDs = try Set(modelContext.fetch(FetchDescriptor<Study>()).map { $0.id })
+        for dto in backup.studies ?? [] where !existingStudyIDs.contains(dto.id) {
+            dto.restore(into: modelContext)
+            restored.studyRecords += 1 + dto.entries.count
         }
 
         try modelContext.save()
-        return restoredCount
+        return restored
     }
 
     // MARK: - Prune
 
     func deleteRecords(olderThan date: Date) throws -> Int {
-        // Fetch block IDs being pruned so we can also prune their remarks
+        // Fetch block IDs being pruned so we can also prune their remarks.
+        // A timer that is still running is never pruned.
         let descriptor = FetchDescriptor<TimeBlock>(
-            predicate: #Predicate<TimeBlock> { $0.startTime < date }
+            predicate: #Predicate<TimeBlock> { $0.startTime < date && $0.endTime != nil }
         )
         let blocksToDelete = try modelContext.fetch(descriptor)
         let blockIDs = Set(blocksToDelete.map { $0.id })
         let count = blocksToDelete.count
 
         // Delete associated remarks
-        let remarkDescriptor = FetchDescriptor<Remark>()
-        let remarks = try modelContext.fetch(remarkDescriptor)
-        for remark in remarks where blockIDs.contains(remark.timeBlockID) {
-            modelContext.delete(remark)
+        for blockID in blockIDs {
+            let descriptor = FetchDescriptor<Remark>(
+                predicate: #Predicate<Remark> { $0.timeBlockID == blockID }
+            )
+            if let remarks = try? modelContext.fetch(descriptor) {
+                for remark in remarks {
+                    modelContext.delete(remark)
+                }
+            }
         }
 
         // Delete day notes in range
         try modelContext.delete(model: DayNote.self, where: #Predicate<DayNote> { $0.date < date })
 
         // Delete time blocks
-        try modelContext.delete(model: TimeBlock.self, where: #Predicate<TimeBlock> { $0.startTime < date })
+        for block in blocksToDelete { modelContext.delete(block) }
 
         try modelContext.save()
         return count

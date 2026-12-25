@@ -1,6 +1,9 @@
-// ============================================================
-// FILE: Cadence/Views/Sets/ActivityLibraryView.swift
-// ============================================================
+//
+//  ActivityLibraryView.swift
+//  Cadence
+//
+//  Every activity, independent of sets: list, add and edit.
+//
 
 import SwiftUI
 import SwiftData
@@ -30,8 +33,10 @@ struct ActivityLibraryView: View {
                 }
             } footer: {
                 Text("Activities live here independent of any set. Add them to one or more sets to make them available while tracking.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .listStyle(.insetGrouped)
         .navigationTitle("Activity Library")
         .navigationBarTitleDisplayMode(.large)
@@ -41,12 +46,11 @@ struct ActivityLibraryView: View {
 
     private func deleteActivity(at offsets: IndexSet) {
         for index in offsets { modelContext.delete(allActivities[index]) }
-        try? modelContext.save()
+        modelContext.saveOrLog()
     }
 }
 
 // MARK: - ActivityLibraryRow
-// Moved here from SetsView.swift — still referenced by ActivitySetDetailView.
 
 struct ActivityLibraryRow: View {
     let activity: Activity
@@ -66,7 +70,7 @@ struct ActivityLibraryRow: View {
                 if !activity.sets.isEmpty {
                     Text(activity.sets.map { $0.name }.sorted().joined(separator: " · "))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             }
             Spacer()
@@ -78,7 +82,6 @@ struct ActivityLibraryRow: View {
 }
 
 // MARK: - AddActivityView
-// Moved here from SetsView.swift.
 // Creates a new Activity in the global library.
 // If `targetSet` is provided, also adds it to that set on save.
 
@@ -104,8 +107,8 @@ struct AddActivityView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(header: Text("Details"),
-                        footer: Text("Add an emoji for easier identification")) {
+                Section(header: SectionTitle("Details"),
+                        footer: Text("Add an emoji for easier identification").foregroundStyle(.inkSoft)) {
                     TextField("Emoji (optional)", text: $emoji)
                         .onChange(of: emoji) { _, v in if v.count > 2 { emoji = String(v.prefix(2)) } }
                         .font(.system(size: 40))
@@ -113,8 +116,8 @@ struct AddActivityView: View {
                     TextField("Activity Name", text: $name)
                 }
 
-                Section(header: Text("Productivity Goal"),
-                        footer: Text("Helps reports determine if an increase in duration is good or bad.")) {
+                Section(header: SectionTitle("Productivity Goal"),
+                        footer: Text("Helps reports determine if an increase in duration is good or bad.").foregroundStyle(.inkSoft)) {
                     Picker("Goal", selection: $selectedGoal) {
                         ForEach(ActivityGoal.allCases, id: \.self) { goal in
                             HStack {
@@ -126,7 +129,7 @@ struct AddActivityView: View {
                     .pickerStyle(.menu)
                 }
 
-                Section(header: Text("Color")) {
+                Section(header: SectionTitle("Color")) {
                     LazyVGrid(
                         columns: Array(repeating: GridItem(.flexible()), count: 5),
                         spacing: 12
@@ -137,7 +140,7 @@ struct AddActivityView: View {
                                 .frame(width: 44, height: 44)
                                 .overlay(
                                     Circle().stroke(
-                                        Color.primary,
+                                        Color.ink,
                                         lineWidth: selectedColor == color ? 3 : 0
                                     )
                                 )
@@ -150,13 +153,14 @@ struct AddActivityView: View {
                 if let set = targetSet {
                     Section {
                         HStack {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.leaf)
                             Text("Will be added to \"\(set.name)\"")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.inkSoft)
                         }
                     }
                 }
             }
+            .paper()
             .navigationTitle("New Activity")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -188,13 +192,12 @@ struct AddActivityView: View {
             set.activities.append(activity)
         }
 
-        try? modelContext.save()
+        modelContext.saveOrLog()
         dismiss()
     }
 }
 
 // MARK: - ActivityEditView
-// Moved here from SetsView.swift.
 
 struct ActivityEditView: View {
     @Environment(\.modelContext) private var modelContext
@@ -211,8 +214,8 @@ struct ActivityEditView: View {
 
     var body: some View {
         Form {
-            Section(header: Text("Details"),
-                    footer: Text("Add an emoji for easier identification")) {
+            Section(header: SectionTitle("Details"),
+                    footer: Text("Add an emoji for easier identification").foregroundStyle(.inkSoft)) {
                 TextField("Emoji (optional)", text: Binding(
                     get: { activity.emoji ?? "" },
                     set: { activity.emoji = $0.isEmpty ? nil : String($0.prefix(2)) }
@@ -222,8 +225,8 @@ struct ActivityEditView: View {
                 TextField("Activity Name", text: $activity.name)
             }
 
-            Section(header: Text("Productivity Goal"),
-                    footer: Text("Helps reports determine if an increase in duration is good or bad.")) {
+            Section(header: SectionTitle("Productivity Goal"),
+                    footer: Text("Helps reports determine if an increase in duration is good or bad.").foregroundStyle(.inkSoft)) {
                 Picker("Goal", selection: $activity.goal) {
                     ForEach(ActivityGoal.allCases, id: \.self) { goal in
                         HStack {
@@ -235,7 +238,7 @@ struct ActivityEditView: View {
                 .pickerStyle(.menu)
             }
 
-            Section(header: Text("Color")) {
+            Section(header: SectionTitle("Color")) {
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.flexible()), count: 5),
                     spacing: 12
@@ -246,7 +249,7 @@ struct ActivityEditView: View {
                             .frame(width: 44, height: 44)
                             .overlay(
                                 Circle().stroke(
-                                    Color.primary,
+                                    Color.ink,
                                     lineWidth: activity.color == color ? 3 : 0
                                 )
                             )
@@ -256,27 +259,30 @@ struct ActivityEditView: View {
                 .padding(.vertical, 8)
             }
 
-            Section("Sets") {
+            Section {
                 if activity.sets.isEmpty {
-                    Text("Not in any set").foregroundStyle(.secondary)
+                    Text("Not in any set").foregroundStyle(.inkSoft)
                 } else {
                     ForEach(activity.sets.sorted { $0.name < $1.name }) { set in
                         HStack {
                             Text(set.name)
                             Spacer()
                             if set.isActive {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.leaf)
                             }
                         }
                     }
                 }
+            } header: {
+                SectionTitle("Sets")
             }
         }
+        .paper()
         .navigationTitle("Edit Activity")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { try? modelContext.save(); dismiss() }
+                Button("Done") { modelContext.saveOrLog(); dismiss() }
             }
         }
     }

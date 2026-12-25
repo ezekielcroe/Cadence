@@ -1,12 +1,15 @@
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
+import OSLog
 
 // MARK: - Helper Model for Sheet
 
 struct ShareableFile: Identifiable {
     let id  = UUID()
-    let url: URL
+    let urls: [URL]
+    /// Runs once the share sheet has closed, if the file was saved or sent.
+    var onSaved: (() -> Void)? = nil
 }
 
 struct DataManagementView: View {
@@ -15,6 +18,7 @@ struct DataManagementView: View {
     @Query(sort: \Remark.timestamp,    order: .forward)  private var allRemarks: [Remark]
 
     @State private var shareableFile:          ShareableFile?
+    @State private var afterSharing:           (() -> Void)?
     @State private var exportOptions           = CSVExporter.ExportOptions()
     @State private var exportRemarksAsCSV      = false   // separate remarks table
 
@@ -23,6 +27,7 @@ struct DataManagementView: View {
     @State private var pruneDate:              Date = Date()
     @State private var restoreCount:           Int? = nil
     @State private var showingRestoreSuccess   = false
+    @State private var failure:                String?
 
     @State private var selectedArchivePeriod   = ArchivePeriod.sixMonths
 
@@ -56,7 +61,7 @@ struct DataManagementView: View {
                         .font(.headline)
                     Text("Export your data to CSV for analysis in Excel, Numbers, or Python. This does not remove data from the app.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .padding(.vertical, 4)
 
@@ -74,8 +79,9 @@ struct DataManagementView: View {
                     Text("Generate CSV File").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(.action)
             } header: {
-                Text("Analysis")
+                SectionTitle("Analysis")
             }
 
             // MARK: - Backup & Restore
@@ -83,9 +89,9 @@ struct DataManagementView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Data Archive (JSON)", systemImage: "archivebox")
                         .font(.headline)
-                    Text("Create a full backup of your data including all remarks and day notes. You can restore this later.")
+                    Text("Create a full backup of your data including studies, notes, intentions and reflections. You can restore this later.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .padding(.vertical, 4)
 
@@ -97,7 +103,7 @@ struct DataManagementView: View {
                     Text("Restore from Backup")
                 }
             } header: {
-                Text("Backup & Restore")
+                SectionTitle("Backup & Restore")
             }
 
             // MARK: - Storage Management
@@ -106,9 +112,9 @@ struct DataManagementView: View {
                     Label("Free Up Space", systemImage: "trash")
                         .font(.headline)
                         .foregroundStyle(.red)
-                    Text("Archive old records to a file and delete them from the app to improve performance. Associated remarks and day notes are also removed.")
+                    Text("Save old records to a file, then remove them from the app. Their notes, intentions and reflections are also removed, and your studies are kept. Nothing is removed unless you save or send the file.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
                 .padding(.vertical, 4)
 
@@ -122,25 +128,45 @@ struct DataManagementView: View {
                     Text("Archive & Delete Old Records")
                 }
             } header: {
-                Text("Storage Management")
+                SectionTitle("Storage Management")
             }
         }
+        .paper()
         .navigationTitle("Data Management")
-        .sheet(item: $shareableFile) { file in
-            FileShareSheet(activityItems: [file.url])
-                .presentationDetents([.medium, .large])
+        .sheet(item: $shareableFile, onDismiss: {
+            afterSharing?()
+            afterSharing = nil
+        }) { file in
+            FileShareSheet(activityItems: file.urls) { saved in
+                guard saved else { return }
+                // The system may report this before or after the sheet closes.
+                if shareableFile == nil {
+                    file.onSaved?()
+                } else {
+                    afterSharing = file.onSaved
+                    shareableFile = nil
+                }
+            }
+            .presentationDetents([.medium, .large])
         }
         .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.json]) { result in
             handleImport(result: result)
         }
-        .alert("Archive Created", isPresented: $showingPruneConfirmation) {
+        .alert("Delete Archived Records?", isPresented: $showingPruneConfirmation) {
             Button("Delete from App", role: .destructive) { finalizePrune() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The archive file has been generated. Do you want to DELETE these records from the app now? This cannot be undone (unless you restore the backup).")
+            Text("Check that you can find the archive file first. Records from before \(pruneDate.formatted(date: .abbreviated, time: .omitted)) will be removed from Cadence, with their notes, intentions and reflections. Only the archive file can bring them back.")
+        }
+        .alert("Something Went Wrong", isPresented: Binding(
+            get: { failure != nil }, set: { if !$0 { failure = nil } }
+        )) {
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
         }
         .alert("Restore Complete", isPresented: $showingRestoreSuccess) {
-            Button("OK") {}
+            Button("Close") {}
         } message: {
             if let count = restoreCount {
                 Text("Successfully restored \(count) records.")
@@ -150,6 +176,11 @@ struct DataManagementView: View {
 
     // MARK: - Actions
 
+    private func report(_ message: String, _ error: Error) {
+        Logger.store.error("\(message, privacy: .public) \(error.localizedDescription, privacy: .public)")
+        failure = "\(message) \(error.localizedDescription)"
+    }
+
     private func generateCSV() {
         let exporter = CSVExporter()
 
@@ -158,22 +189,15 @@ struct DataManagementView: View {
         let filename  = exporter.generateFilename()
 
         do {
-            let url = try exporter.saveToFile(csv: csvString, filename: filename)
-            shareableFile = ShareableFile(url: url)
-        } catch {
-            print("CSV Generation Error: \(error)")
-        }
-
-        // Optional separate remarks export
-        if exportRemarksAsCSV && !allRemarks.isEmpty {
-            let remarksCSV      = exporter.exportRemarks(allRemarks, blocks: allBlocks)
-            let remarksFilename = exporter.generateFilename(prefix: "cadence_remarks")
-            if let remarksURL = try? exporter.saveToFile(csv: remarksCSV, filename: remarksFilename) {
-                // Small delay so the first share sheet has time to appear
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    shareableFile = ShareableFile(url: remarksURL)
-                }
+            var urls = [try exporter.saveToFile(csv: csvString, filename: filename)]
+            if exportRemarksAsCSV && !allRemarks.isEmpty {
+                let remarksCSV = exporter.exportRemarks(allRemarks, blocks: allBlocks)
+                urls.append(try exporter.saveToFile(csv: remarksCSV,
+                                                    filename: exporter.generateFilename(prefix: "cadence_remarks")))
             }
+            shareableFile = ShareableFile(urls: urls)
+        } catch {
+            report("The CSV file couldn't be created.", error)
         }
     }
 
@@ -181,9 +205,9 @@ struct DataManagementView: View {
         let manager = DataArchiveManager(modelContext: modelContext)
         do {
             let url = try manager.createArchive(olderThan: nil)
-            shareableFile = ShareableFile(url: url)
+            shareableFile = ShareableFile(urls: [url])
         } catch {
-            print("Archive Error: \(error)")
+            report("The backup couldn't be created.", error)
         }
     }
 
@@ -192,22 +216,19 @@ struct DataManagementView: View {
         pruneDate = selectedArchivePeriod.date
         do {
             let url = try manager.createArchive(olderThan: pruneDate)
-            shareableFile = ShareableFile(url: url)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                showingPruneConfirmation = true
-            }
+            // Deleting is offered only once the archive has left the app.
+            shareableFile = ShareableFile(urls: [url]) { showingPruneConfirmation = true }
         } catch {
-            print("Prune Error: \(error)")
+            report("The archive couldn't be created, so nothing was deleted.", error)
         }
     }
 
     private func finalizePrune() {
         let manager = DataArchiveManager(modelContext: modelContext)
         do {
-            let deletedCount = try manager.deleteRecords(olderThan: pruneDate)
-            print("Deleted \(deletedCount) records")
+            _ = try manager.deleteRecords(olderThan: pruneDate)
         } catch {
-            print("Delete Error: \(error)")
+            report("The old records couldn't be deleted.", error)
         }
     }
 
@@ -216,13 +237,15 @@ struct DataManagementView: View {
         case .success(let url):
             let manager = DataArchiveManager(modelContext: modelContext)
             do {
-                restoreCount = try manager.restoreFromArchive(url: url)
+                let restored = try manager.restoreFromArchive(url: url)
+                if restored.hasJournal { FullDayJournal.turnOn() }
+                restoreCount = restored.records
                 showingRestoreSuccess = true
             } catch {
-                print("Restore Error: \(error)")
+                report("That file couldn't be restored. Check that it's a Cadence backup.", error)
             }
         case .failure(let error):
-            print("Import Error: \(error)")
+            report("That file couldn't be opened.", error)
         }
     }
 }
@@ -231,9 +254,15 @@ struct DataManagementView: View {
 
 struct FileShareSheet: UIViewControllerRepresentable {
     let activityItems: [Any]
+    /// Called when the person finishes: true if they saved or sent the files.
+    /// Copying doesn't qualify, since the clipboard is soon overwritten.
+    var onFinish: (Bool) -> Void = { _ in }
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+        controller.completionWithItemsHandler = { activity, completed, _, _ in
+            onFinish(completed && activity != .copyToPasteboard)
+        }
         if let popover = controller.popoverPresentationController {
             popover.sourceView             = UIView()
             popover.permittedArrowDirections = []

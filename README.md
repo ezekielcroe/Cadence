@@ -1,82 +1,86 @@
-# Cadence: Intentional Time Tracking for iOS
+# Cadence: small studies of your own day
 
-**Cadence** is not just a stopwatch; it is an architectural approach to mindfulness. Built for power users who value **data sovereignty**, **context**, and **intentionality**, Cadence treats the "gaps" in your day as first-class citizens, forcing a conscious engagement with how time is actually spent.
+Cadence is an iOS journal built around **studies**. You ask a question about your day, log each time the thing happens, and read what was found after one to three weeks.
 
-!([https://img.shields.io/badge/Swift-6.0-orange?style=flat-square](https://www.google.com/search?q=https://img.shields.io/badge/Swift-6.0-orange%3Fstyle%3Dflat-square))
+> When do I snack at work?
+> Can I cook four evenings a week?
+> How long do I spend on email?
 
-## 🌟 Core Philosophy
+A full-day journal, which labels all of your time, is included as an optional extra.
 
-Most time trackers focus on *efficiency* (logging billable hours). Cadence focuses on *effectiveness* (logging life).
+## Features
 
-1. **The Gap Theory:** Time you don't track isn't "free"—it's unaccounted for. Cadence visualizes these gaps, encouraging you to either resolve them or accept them, eliminating "time leaks."
-2. **First-Class Remarks:** A time entry without context is just a number. Cadence allows for "Interstitial Journalling"—attaching rich, taggable remarks to blocks to capture *why* you did something, not just *what* you did.
-3. **Intentional Bookends:** The "Day Note" system enforces a morning Intention and an evening Reflection, framing your raw data within a narrative structure.
+### Studies
+* **One question to start.** Everything else has a default you can change.
+* **One tap or a timer.** Log that something happened, or how long it lasted.
+* **A daily check.** "Any you missed?" at the end of the day, or the next morning for studies about nights.
+* **A result.** A finding in words, a chart with one row per day, and how sure it is. From there you can try a change and compare the two.
 
-## 🏗 Technical Architecture
+### Prompts
+Each study can ask you to log, or log by itself where the trigger is enough to go by.
 
-Cadence is built using **SwiftUI** and **SwiftData**, following a modern **Feature-Modular Architecture** designed for scalability and concurrency safety.
+| Group | Triggers |
+|---|---|
+| Time | At a set time, at random times, every so often |
+| What you log | After an entry, if nothing's logged |
+| Places | At a place, anywhere you stop |
+| Your phone | After using it, or chosen apps, for a while |
+| Health | After a workout, when you wake up, after enough steps |
+| Calendar | Before events start or after they end |
+| Shortcuts | Opening an app, alarms, NFC tags, the car and more |
 
-### Key Components
+Prompts appear in the Dynamic Island, on the Lock Screen or as a notification.
 
-* **Data Layer (SwiftData):** Robust, localized persistence. Models (`Activity`, `TimeBlock`, `Remark`) are decoupled to support complex refactoring (splitting/merging blocks) without data loss.
-* **Service Layer (`/Services`):** Stateless logic handlers.
-* `GapCalculator`: Pure function algorithms to detect and quantify missing time.
-* `ReportGenerator`: Actor-based reporting engine that offloads heavy statistical analysis to background threads to prevent UI hangs.
+### Full-day journal
+* Tap an activity to label the time since your last entry, or hold it to run a timer.
+* Notes with #tags, a morning intention and an evening reflection.
+* Activity sets that switch on a schedule.
+* Insights, a PDF timesheet and CSV export.
 
+## Privacy
 
-* **State Management (`/Managers`):**
-* `TimeTrackingManager`: The "Brain" ensuring data integrity during live tracking, handling background transitions, and preventing "bulldozer" overwrites.
+Everything you log is stored on your device. There is no account, server, analytics or third-party code. See the [privacy policy](Privacy_policy.md).
 
+## Building it
 
-* **Data Sovereignty:**
-* `CSVExporter`: Stream-based export for analyzing raw data in Excel/Python.
-* `ArchiveService`: Full JSON backup/restore capabilities with versioning.
+**Requirements:** Xcode 27 or later. The app runs on iOS 17.6 or later.
 
+1. Clone the repository and open `Cadence.xcodeproj`.
+2. Set your own signing team and bundle identifiers.
+3. Press Run.
 
+The Health, App Groups, Time Sensitive Notifications and Family Controls capabilities have to be available to your team. Apple has to approve Family Controls before an app that uses it can be distributed.
 
-## 🚀 Features
+**Tests:**
 
-* **Contextual Sets:** Auto-switching Activity Sets (e.g., "Work" to "Personal") based on time-of-day rules.
-* **Fragmentation Index:** A calculated metric measuring your focus quality based on context-switching frequency.
-* **Retroactive Correction:** Robust background handling that saves battery while ensuring timer accuracy even if the app is terminated.
-* **Privacy First:** 100% Local. No analytics, no cloud collection. Your data is yours.
-
-## 🛠 Installation & Requirements
-
-**Requirements:**
-
-* Xcode 16.0+
-* iOS 17.0+
-
-**Setup:**
-
-1. Clone the repository.
-2. Open `Cadence.xcodeproj`.
-3. Ensure the Signing Team is set to your developer account.
-4. Build and Run (Cmd+R).
-
-## 📂 Project Structuretext
-
-Cadence/
-├── App/                # Entry point and configuration
-├── Core/               # Data Models (SwiftData) & DTOs
-├── Services/           # Stateless logic (Reporting, Export, Gaps)
-├── Managers/           # Stateful singletons (Tracking, Settings)
-├── Features/           # UI grouped by domain
-│   ├── Tracking/       # Live timer views
-│   ├── Journal/        # Timeline and Remarks
-│   ├── Records/        # History and Editing
-│   └── Reports/        # Charts and Analysis
-└── Utilities/          # Extensions and Helpers
-
+```bash
+xcodebuild test -project Cadence.xcodeproj -scheme Cadence -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO
 ```
 
-## 🔒 License & Usage
+Places, visits, phone use and the timing of Health updates can only be tried on an iPhone.
+
+## Project structure
+
+```text
+Cadence/
+├── App/           Entry point, database schema and tabs
+├── Models/        SwiftData models and small stores
+├── Services/      Results, prompt planning, reports and export
+├── Managers/      Timers, notifications, places, Health, calendar, backups
+├── Shortcuts/     Actions for Shortcuts and Siri
+└── Views/         Today, Studies, Journal, Reports, Sets, Settings
+
+PromptRules/       What sets a prompt off, shared with the extensions
+PromptIsland/      The Live Activity's data and colours
+CadenceWidgets/    The Dynamic Island and Lock Screen prompt
+CadenceUseMonitor/ Runs when phone use reaches a set time
+CadenceTests/      Tests
+```
+
+The app is written in SwiftUI and SwiftData and has no package dependencies.
+
+## License & Usage
 
 © 2026. All Rights Reserved.
 
 This source code is provided for portfolio/evaluation purposes only. Redistribution, modification, or commercial use of this codebase is strictly prohibited without a valid license.
-
-```
-
-```

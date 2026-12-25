@@ -2,13 +2,8 @@
 //  JournalNotificationManager.swift
 //  Cadence
 //
-//  Created by Zhi Zheng Yeo on 14/2/26.
+//  The two daily reminders: morning intention and evening reflection.
 //
-
-
-// ============================================================
-// FILE: Cadence/Managers/JournalNotifications.swift  (NEW FILE)
-// ============================================================
 
 import Foundation
 import UserNotifications
@@ -21,6 +16,7 @@ import UserNotifications
 //
 // All settings are read directly from UserDefaults / @AppStorage,
 // so this can be called from anywhere without needing to pass values in.
+// Neither is sent while the full-day journal is switched off.
 // Call rescheduleAll() on app launch and whenever a setting changes.
 
 class JournalNotificationManager {
@@ -44,7 +40,7 @@ class JournalNotificationManager {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [morningID])
 
-        guard UserDefaults.standard.bool(forKey: "morningNotificationEnabled") else { return }
+        guard FullDayJournal.isEnabled(), UserDefaults.standard.bool(forKey: "morningNotificationEnabled") else { return }
 
         let hour   = validHour(UserDefaults.standard.integer(forKey: "morningNotificationHour"),   fallback: 8)
         let minute = validMinute(UserDefaults.standard.integer(forKey: "morningNotificationMinute"))
@@ -67,7 +63,7 @@ class JournalNotificationManager {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [eveningID])
 
-        guard UserDefaults.standard.bool(forKey: "eveningNotificationEnabled") else { return }
+        guard FullDayJournal.isEnabled(), UserDefaults.standard.bool(forKey: "eveningNotificationEnabled") else { return }
 
         let hour   = validHour(UserDefaults.standard.integer(forKey: "eveningNotificationHour"),   fallback: 21)
         let minute = validMinute(UserDefaults.standard.integer(forKey: "eveningNotificationMinute"))

@@ -2,8 +2,6 @@
 //  ReportsView.swift
 //  Cadence
 //
-//  Created by Zhi Zheng Yeo on 29/1/26.
-//
 
 import SwiftUI
 import SwiftData
@@ -13,18 +11,22 @@ struct ReportsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var allTimeBlocks: [TimeBlock]
     @Query private var activities: [Activity]
-    @Query private var allRemarks: [Remark]   // NEW: passed to generator
+    @Query private var allRemarks: [Remark]
 
     @State private var selectedPeriod: ReportGenerator.ReportPeriod = .week
     @State private var report: ReportGenerator.Report?
     @State private var showingShareSheet = false
+    @State private var showingTimesheet = false
+    /// Off: no unaccounted time, fragmentation score or red/green judgement.
+    @AppStorage(Accountability.key) private var accountable = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     let reportGenerator = ReportGenerator()
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 16) {
                     Picker("Period", selection: $selectedPeriod) {
                         ForEach(ReportGenerator.ReportPeriod.allCases, id: \.self) { period in
                             Text(period.displayName).tag(period)
@@ -39,20 +41,33 @@ struct ReportsView: View {
                         ContentUnavailableView(
                             "No Data",
                             systemImage: "chart.bar.xaxis",
-                            description: Text("Start tracking activities to see your reports")
+                            description: Text("Log a few activities in the full-day journal to see insights here.")
                         )
                     }
                 }
+                .foregroundStyle(Color.ink)
                 .padding(.vertical)
             }
-            .navigationTitle("Reports")
+            .paper()
+            .navigationTitle("Insights")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: shareReport) {
+                    Menu {
+                        Button(action: shareReport) {
+                            Label("Share Summary", systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(report == nil)
+                        Button { showingTimesheet = true } label: {
+                            Label("Export Timesheet PDF…", systemImage: "doc.text")
+                        }
+                    } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
-                    .disabled(report == nil)
+                    .accessibilityLabel("Share or export")
                 }
+            }
+            .sheet(isPresented: $showingTimesheet) {
+                TimesheetExportView()
             }
             .sheet(isPresented: $showingShareSheet) {
                 if let report = report {
@@ -69,54 +84,66 @@ struct ReportsView: View {
     @ViewBuilder
     private func reportContent(_ report: ReportGenerator.Report) -> some View {
         // Summary cards
-        HStack(spacing: 12) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             SummaryCard(
                 title: "Tracked",
-                value: (report.totalDuration - report.unaccountedDuration).formattedDuration,
+                value: report.totalDuration.briefDuration,
                 icon:  "clock.badge.checkmark.fill",
-                color: .blue
+                color: .amber
             )
-            SummaryCard(
-                title: "Unaccounted",
-                value: report.unaccountedDuration.formattedDuration,
-                icon:  "questionmark.circle",
-                color: .orange
-            )
+            if accountable {
+                SummaryCard(
+                    title: "Unaccounted",
+                    value: max(0, report.unaccountedDuration).briefDuration,
+                    icon:  "questionmark.circle",
+                    color: .amber
+                )
+            } else {
+                let noteCount = remarksForPeriod(report.period).count
+                SummaryCard(
+                    title: "Notes",
+                    value: "\(noteCount)",
+                    icon:  "text.bubble.fill",
+                    color: .dusk
+                )
+            }
         }
         .padding(.horizontal)
 
-        // Fragmentation card (NEW)
-        FragmentationCard(fragmentation: report.fragmentation)
-            .padding(.horizontal)
+        // Fragmentation card (a judgement: accountability only)
+        if accountable {
+            FragmentationCard(fragmentation: report.fragmentation)
+                .padding(.horizontal)
+        }
 
         // Comparison card
         if let comparison = report.comparisonToPrevious {
-            ComparisonCard(comparison: comparison, period: report.period)
+            ComparisonCard(comparison: comparison, judging: accountable)
                 .padding(.horizontal)
         }
 
-        // Activity Breakdown Chart
+        // Activity breakdown
         if !report.activityBreakdown.isEmpty {
-            BreakdownChart(report: report)
+            ActivityBreakdownCard(report: report)
                 .padding(.horizontal)
         }
 
-        // Top Activities
-        if !report.topActivities.isEmpty {
-            TopActivitiesCard(report: report)
-                .padding(.horizontal)
-        }
-
-        // Tag Breakdown (NEW)
+        // Tag Breakdown
         if !report.tagBreakdown.isEmpty {
             TagBreakdownCard(tags: report.tagBreakdown)
                 .padding(.horizontal)
         }
 
-        // Highlights (NEW)
-        if !report.highlights.isEmpty {
-            HighlightsCard(highlights: report.highlights, period: report.period)
-                .padding(.horizontal)
+        // Remarks, filterable by activity and tag
+        let periodRemarks = remarksForPeriod(report.period)
+        if !periodRemarks.isEmpty {
+            RemarksExplorerCard(
+                remarks: periodRemarks,
+                blocks: blocksForPeriod(report.period),
+                names: ActivityNames(activities: activities, blocks: allTimeBlocks)
+            )
+            .padding(.horizontal)
         }
     }
 
@@ -132,13 +159,342 @@ struct ReportsView: View {
     }
 
     private func shareReport() {
-        guard let report = report else { return }
+        guard report != nil else { return }
         showingShareSheet = true
-        _ = reportGenerator.formatReportAsText(report)
+    }
+
+    // MARK: - Period helpers
+
+    private func blocksForPeriod(_ period: ReportGenerator.ReportPeriod) -> [TimeBlock] {
+        ReportGenerator.blocks(allTimeBlocks, in: period)
+    }
+
+    private func remarksForPeriod(_ period: ReportGenerator.ReportPeriod) -> [Remark] {
+        let blocks = blocksForPeriod(period)
+        let blockIDs = Set(blocks.map { $0.id })
+        return allRemarks
+            .filter { blockIDs.contains($0.timeBlockID) }
+            .sorted { $0.timestamp > $1.timestamp }
     }
 }
 
-// MARK: - Fragmentation Card (NEW)
+// MARK: - Activity Breakdown Card
+
+struct ActivityBreakdownCard: View {
+    let report: ReportGenerator.Report
+
+    @State private var showAll = false
+
+    var body: some View {
+        let breakdown = report.activityBreakdown
+        let items = showAll ? Array(breakdown) : Array(breakdown.prefix(6))
+        let total = report.totalDuration
+
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("Activity Breakdown", systemImage: "chart.bar.fill")
+                    .font(.headline)
+                Spacer()
+                Text("\(breakdown.count) activities")
+                    .font(.caption)
+                    .foregroundStyle(.inkSoft)
+            }
+
+            // Mini donut overview
+            if breakdown.count > 1 {
+                Chart(breakdown.prefix(8), id: \.name) { item in
+                    SectorMark(
+                        angle: .value("Duration", item.duration),
+                        innerRadius: .ratio(0.6),
+                        angularInset: 1.5
+                    )
+                    .foregroundStyle(Color(hex: item.color))
+                }
+                .chartLegend(.hidden)
+                .frame(height: 140)
+                .padding(.bottom, 4)
+            }
+
+            // Detailed rows
+            ForEach(items, id: \.name) { item in
+                let pct: Double = total > 0 ? item.duration / total : 0
+
+                VStack(spacing: 6) {
+                    HStack {
+                        Circle()
+                            .fill(Color(hex: item.color))
+                            .frame(width: 10, height: 10)
+                        Text(item.name)
+                            .font(.subheadline)
+                            .lineLimit(1)
+                        Spacer()
+                        Text(item.duration.briefDuration)
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                            .monospacedDigit()
+                        Text("(\(Int(pct * 100))%)")
+                            .font(.caption)
+                            .foregroundStyle(.inkSoft)
+                            .monospacedDigit()
+                            .frame(width: 40, alignment: .trailing)
+                    }
+
+                    // Progress bar
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(Color.well)
+                                .frame(height: 8)
+                            Capsule()
+                                .fill(Color(hex: item.color))
+                                .frame(width: geo.size.width * CGFloat(pct), height: 8)
+                        }
+                    }
+                    .frame(height: 8)
+                }
+            }
+
+            if breakdown.count > 6 {
+                Button {
+                    withAnimation(.quick) { showAll.toggle() }
+                } label: {
+                    Text(showAll ? "Show Less" : "Show All \(breakdown.count) Activities")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(Color.accent)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+                .padding(.top, 4)
+            }
+        }
+        .card()
+    }
+}
+
+// MARK: - Remarks Explorer Card
+
+struct RemarksExplorerCard: View {
+    let remarks: [Remark]
+    let blocks: [TimeBlock]
+    let names: ActivityNames
+
+    @State private var selectedActivity: String? = nil
+    @State private var selectedTag: String? = nil
+    @State private var showAll = false
+
+    private var blockLookup: [UUID: TimeBlock] {
+        var lookup: [UUID: TimeBlock] = [:]
+        for block in blocks { lookup[block.id] = block }
+        return lookup
+    }
+
+    private var availableActivities: [String] {
+        let used = Set(remarks.compactMap { blockLookup[$0.timeBlockID].map(names.name(for:)) })
+        return used.sorted()
+    }
+
+    private var availableTags: [String] {
+        let tags = Set(remarks.flatMap { $0.tags })
+        return tags.sorted()
+    }
+
+    private var filteredRemarks: [Remark] {
+        remarks.filter { remark in
+            let matchesActivity: Bool = {
+                guard let activity = selectedActivity else { return true }
+                return blockLookup[remark.timeBlockID].map(names.name(for:)) == activity
+            }()
+
+            let matchesTag: Bool = {
+                guard let tag = selectedTag else { return true }
+                return remark.tags.contains(tag)
+            }()
+
+            return matchesActivity && matchesTag
+        }
+    }
+
+    private var displayRemarks: [Remark] {
+        showAll ? filteredRemarks : Array(filteredRemarks.prefix(8))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+
+            // Header
+            HStack {
+                Label("Remarks", systemImage: "note.text")
+                    .font(.headline)
+                Spacer()
+                Text("\(filteredRemarks.count)")
+                    .font(.caption)
+                    .foregroundStyle(.inkSoft)
+            }
+
+            // Filter chips
+            VStack(alignment: .leading, spacing: 8) {
+                // Activity filter
+                if availableActivities.count > 1 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            FilterChip(
+                                label: "All Activities",
+                                isSelected: selectedActivity == nil,
+                                color: .ink
+                            ) {
+                                withAnimation(.quick) { selectedActivity = nil }
+                            }
+
+                            ForEach(availableActivities, id: \.self) { name in
+                                let color = blocks.first(where: { names.name(for: $0) == name })
+                                    .map { Color(hex: $0.activityColor) } ?? .gray
+                                FilterChip(
+                                    label: name,
+                                    isSelected: selectedActivity == name,
+                                    color: color
+                                ) {
+                                    withAnimation(.quick) {
+                                        selectedActivity = selectedActivity == name ? nil : name
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Tag filter
+                if !availableTags.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            FilterChip(
+                                label: "All Tags",
+                                isSelected: selectedTag == nil,
+                                color: .accent
+                            ) {
+                                withAnimation(.quick) { selectedTag = nil }
+                            }
+
+                            ForEach(availableTags, id: \.self) { tag in
+                                FilterChip(
+                                    label: "#\(tag)",
+                                    isSelected: selectedTag == tag,
+                                    color: .accent
+                                ) {
+                                    withAnimation(.quick) {
+                                        selectedTag = selectedTag == tag ? nil : tag
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Remark list
+            if filteredRemarks.isEmpty {
+                VStack(spacing: 12) {
+                    Text("No remarks match these filters.")
+                        .font(.subheadline)
+                        .foregroundStyle(.inkSoft)
+                    Button("Clear filters") {
+                        withAnimation(.quick) {
+                            selectedActivity = nil
+                            selectedTag = nil
+                        }
+                    }
+                    .buttonStyle(StudyButtonStyle(isCompact: true))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            } else {
+                ForEach(displayRemarks) { remark in
+                    remarkRow(remark)
+
+                    if remark.id != displayRemarks.last?.id {
+                        Divider().padding(.leading, 12)
+                    }
+                }
+
+                if filteredRemarks.count > 8 {
+                    Button {
+                        withAnimation(.quick) { showAll.toggle() }
+                    } label: {
+                        Text(showAll ? "Show Less" : "Show All \(filteredRemarks.count) Remarks")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(Color.accent)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                    .padding(.top, 4)
+                }
+            }
+        }
+        .card()
+    }
+
+    // MARK: - Remark Row
+
+    @ViewBuilder
+    private func remarkRow(_ remark: Remark) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            if let block = blockLookup[remark.timeBlockID] {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color(hex: block.activityColor))
+                    .frame(width: 3)
+                    .frame(minHeight: 32)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    if let block = blockLookup[remark.timeBlockID] {
+                        Text(block.activityName)
+                            .font(.caption)
+                            .foregroundStyle(.inkSoft)
+                    }
+                    Spacer()
+                    Text(remark.timestamp.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(.inkSoft)
+                        .monospacedDigit()
+                }
+
+                Text(remark.text)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if !remark.tags.isEmpty {
+                    TagChipRow(tags: remark.tags)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Filter Chip
+
+struct FilterChip: View {
+    let label: String
+    let isSelected: Bool
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .font(.subheadline)
+                .fontWeight(isSelected ? .semibold : .regular)
+                .foregroundStyle(isSelected ? Color.ink : .inkSoft)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(isSelected ? color.opacity(0.14) : .well, in: .capsule)
+                .overlay { Capsule().strokeBorder(isSelected ? color.opacity(0.5) : .clear, lineWidth: 1) }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Fragmentation Card
 
 struct FragmentationCard: View {
     let fragmentation: ReportGenerator.FragmentationData
@@ -163,35 +519,33 @@ struct FragmentationCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(format: "%.1f", fragmentation.switchesPerHour))
                         .font(.title3)
-                        .fontWeight(.bold)
+                        .fontWeight(.semibold)
                         .monospacedDigit()
                     Text("switches / hr")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(fragmentation.averageBlockDuration.formattedDuration)
+                    Text(fragmentation.averageBlockDuration.briefDuration)
                         .font(.title3)
-                        .fontWeight(.bold)
+                        .fontWeight(.semibold)
                         .monospacedDigit()
                     Text("avg block")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
             }
 
             Text("Based on context switches and block length across the period.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 
-// MARK: - Tag Breakdown Card (NEW)
+// MARK: - Tag Breakdown Card
 
 struct TagBreakdownCard: View {
     let tags: [ReportGenerator.TagStat]
@@ -205,12 +559,11 @@ struct TagBreakdownCard: View {
                 HStack(alignment: .top) {
                     Text("#\(stat.tag)")
                         .font(.subheadline)
-                        .foregroundStyle(.blue)
                         .frame(minWidth: 80, alignment: .leading)
 
                     Text(stat.activities.joined(separator: ", "))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                         .lineLimit(1)
 
                     Spacer()
@@ -219,7 +572,7 @@ struct TagBreakdownCard: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSoft)
                 }
 
                 if stat.tag != tags.prefix(8).last?.tag {
@@ -230,130 +583,71 @@ struct TagBreakdownCard: View {
             if tags.count > 8 {
                 Text("+ \(tags.count - 8) more tags this period")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 2)
             }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 
-// MARK: - Highlights Card (NEW)
-
-struct HighlightsCard: View {
-    let highlights: [ReportGenerator.RemarkHighlight]
-    let period: ReportGenerator.ReportPeriod
-
-    private var periodLabel: String {
-        switch period {
-        case .day:   return "Yesterday's Highlights"
-        case .week:  return "Week's Highlights"
-        case .month: return "Month's Highlights"
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label(periodLabel, systemImage: "sparkles")
-                .font(.headline)
-
-            ForEach(highlights) { highlight in
-                HStack(alignment: .top, spacing: 10) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color(hex: highlight.activityColor))
-                        .frame(width: 3)
-                        .frame(minHeight: 40)
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(highlight.activityName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Text(highlight.timestamp.formatted(date: .abbreviated, time: .shortened))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-
-                        Text(highlight.text)
-                            .font(.subheadline)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        if !highlight.tags.isEmpty {
-                            TagChipRow(tags: highlight.tags)
-                        }
-                    }
-                }
-
-                if highlight.id != highlights.last?.id {
-                    Divider().padding(.leading, 13)
-                }
-            }
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
-    }
-}
-
-// MARK: - Existing cards (preserved, unchanged) ──────────────────────────────
+// MARK: - Comparison Card
 
 struct ComparisonCard: View {
     let comparison: ReportGenerator.Report.ComparisonData
-    let period: ReportGenerator.ReportPeriod
+    /// false: changes are shown in neutral colours, not good/bad.
+    var judging = true
+
+    private var totalColor: Color {
+        guard judging else { return .ink }
+        return comparison.durationChange >= 0 ? .leaf : .red
+    }
 
     var topChanges: [ActivityChange] { Array(comparison.activityChanges.prefix(3)) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(.blue)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Compared to \(comparison.comparisonLabel)").font(.headline)
-                    Text(period.comparisonDescription).font(.caption).foregroundStyle(.secondary)
-                }
+                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Color.amber)
+                Text("Compared to \(comparison.comparisonLabel)").font(.headline)
             }
 
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Total Change").font(.caption).foregroundStyle(.secondary)
+                    Text("Total Change").font(.caption).foregroundStyle(.inkSoft)
                     HStack(spacing: 4) {
                         Image(systemName: comparison.durationChange >= 0 ? "arrow.up.right" : "arrow.down.right")
-                        Text(abs(comparison.durationChange).formattedDuration).fontWeight(.semibold)
+                        Text(abs(comparison.durationChange).briefDuration).fontWeight(.semibold)
                     }
-                    .foregroundStyle(comparison.durationChange >= 0 ? .green : .red)
+                    .foregroundStyle(totalColor)
                 }
                 Spacer()
                 Text("\(comparison.durationChange >= 0 ? "+" : "")\(String(format: "%.1f", comparison.percentageChange))%")
-                    .font(.title3).fontWeight(.bold)
-                    .foregroundStyle(comparison.durationChange >= 0 ? .green : .red)
+                    .font(.title3).fontWeight(.semibold)
+                    .foregroundStyle(totalColor)
             }
 
             if !topChanges.isEmpty {
                 Divider()
-                Text("Biggest Changes").font(.subheadline).foregroundStyle(.secondary)
-                ForEach(topChanges) { ActivityChangeRow(change: $0) }
+                Text("Biggest Changes").font(.subheadline).foregroundStyle(.inkSoft)
+                ForEach(topChanges) { ActivityChangeRow(change: $0, judging: judging) }
             }
         }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
 
 struct ActivityChangeRow: View {
     let change: ActivityChange
+    var judging = true
 
     private var color: Color {
+        guard judging else { return .inkSoft }
         switch change.goal {
-        case .increase: return change.change > 0 ? .green : .red
-        case .decrease: return change.change > 0 ? .red : .green
-        case .neutral:  return .secondary
+        case .increase: return change.change > 0 ? .leaf : .red
+        case .decrease: return change.change > 0 ? .red : .leaf
+        case .neutral:  return .inkSoft
         }
     }
 
@@ -365,54 +659,13 @@ struct ActivityChangeRow: View {
                 Text(change.name).font(.caption).fontWeight(.medium)
             }
             Spacer()
-            Text(abs(change.change).formattedDuration)
+            Text(abs(change.change).briefDuration)
                 .font(.caption).monospacedDigit().foregroundStyle(color)
         }
     }
 }
 
-struct TopActivitiesCard: View {
-    let report: ReportGenerator.Report
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Top Activities").font(.headline)
-            ForEach(Array(report.topActivities.enumerated()), id: \.offset) { index, item in
-                HStack {
-                    Text("\(index + 1)").font(.headline).foregroundStyle(.secondary).frame(width: 25)
-                    Text(item.name).font(.subheadline)
-                    Spacer()
-                    Text(item.duration.formattedDuration).font(.subheadline).monospacedDigit()
-                }
-                if index < report.topActivities.count - 1 { Divider() }
-            }
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
-    }
-}
-
-struct BreakdownChart: View {
-    let report: ReportGenerator.Report
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Activity Breakdown").font(.headline)
-            Chart(report.activityBreakdown.prefix(8), id: \.name) { item in
-                BarMark(
-                    x: .value("Duration", item.duration),
-                    y: .value("Activity", item.name)
-                )
-                .foregroundStyle(Color(hex: item.color))
-            }
-            .frame(height: 250)
-        }
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
-    }
-}
+// MARK: - Summary Card
 
 struct SummaryCard: View {
     let title: String
@@ -422,16 +675,16 @@ struct SummaryCard: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: icon).font(.title2).foregroundStyle(color)
-            Text(value).font(.title3).fontWeight(.bold).lineLimit(1).minimumScaleFactor(0.8)
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Image(systemName: icon).font(.title2).foregroundStyle(color).frame(minHeight: 32)
+            Text(value).font(.title3).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(.caption).foregroundStyle(.inkSoft)
         }
         .frame(maxWidth: .infinity)
-        .padding()
-        .background(Color(.systemGray6))
-        .cornerRadius(12)
+        .card()
     }
 }
+
+// MARK: - Share Sheet
 
 struct ShareSheet: UIViewControllerRepresentable {
     let text: String

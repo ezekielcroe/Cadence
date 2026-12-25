@@ -28,9 +28,9 @@ class ReportGenerator {
 
         var comparisonDescription: String {
             switch self {
-            case .day:   return "vs. 7-Day Average"
-            case .week:  return "vs. 2 Weeks Ago"
-            case .month: return "vs. Last Month (Same Days)"
+            case .day:   return "7-Day Average"
+            case .week:  return "2 Weeks Ago"
+            case .month: return "Last Month (Same Days)"
             }
         }
     }
@@ -48,7 +48,6 @@ class ReportGenerator {
         let comparisonToPrevious: ComparisonData?
         let topActivities: [ActivityBreakdown]
 
-        // NEW: Semantic/qualitative layers
         let fragmentation: FragmentationData
         let tagBreakdown: [TagStat]
         let highlights: [RemarkHighlight]
@@ -128,6 +127,29 @@ class ReportGenerator {
         let tags: [String]
     }
 
+    // MARK: - Period
+
+    /// The dates a period covers. Everything on Insights uses this.
+    static func currentRange(for period: ReportPeriod, now: Date = Date(),
+                             calendar: Calendar = .current) -> (start: Date, end: Date) {
+        switch period {
+        case .day:
+            let today = calendar.startOfDay(for: now)
+            return (calendar.date(byAdding: .day, value: -1, to: today)!, today)
+        case .week:
+            let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)!.start
+            return (calendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek)!, thisWeek)
+        case .month:
+            return (calendar.dateInterval(of: .month, for: now)!.start, now)
+        }
+    }
+
+    /// The entries a period's figures are made from.
+    static func blocks(_ blocks: [TimeBlock], in period: ReportPeriod, now: Date = Date()) -> [TimeBlock] {
+        let range = currentRange(for: period, now: now)
+        return blocks.filter { $0.startTime < range.end && ($0.endTime ?? now) > range.start }
+    }
+
     // MARK: - Generate Report
 
     /// Full report including semantic layers from remarks.
@@ -141,29 +163,22 @@ class ReportGenerator {
         let now = Date()
 
         // 1. Determine date ranges
-        let currentRange: (start: Date, end: Date)
+        let currentRange = Self.currentRange(for: period, now: now, calendar: calendar)
         let previousRange: (start: Date, end: Date)
         var isAverageComparison = false
 
         switch period {
         case .day:
-            let todayStart     = calendar.startOfDay(for: now)
-            let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: todayStart)!
-            currentRange       = (yesterdayStart, todayStart)
-            let sevenDaysAgo   = calendar.date(byAdding: .day, value: -7, to: yesterdayStart)!
-            previousRange      = (sevenDaysAgo, yesterdayStart)
+            let sevenDaysAgo   = calendar.date(byAdding: .day, value: -7, to: currentRange.start)!
+            previousRange      = (sevenDaysAgo, currentRange.start)
             isAverageComparison = true
 
         case .week:
-            let currentWeekStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now))!
-            let lastWeekStart    = calendar.date(byAdding: .weekOfYear, value: -1, to: currentWeekStart)!
-            currentRange         = (lastWeekStart, currentWeekStart)
-            let twoWeeksAgoStart = calendar.date(byAdding: .weekOfYear, value: -1, to: lastWeekStart)!
-            previousRange        = (twoWeeksAgoStart, lastWeekStart)
+            let twoWeeksAgoStart = calendar.date(byAdding: .weekOfYear, value: -1, to: currentRange.start)!
+            previousRange        = (twoWeeksAgoStart, currentRange.start)
 
         case .month:
-            let thisMonthStart        = calendar.date(from: calendar.dateComponents([.year, .month], from: now))!
-            currentRange              = (thisMonthStart, now)
+            let thisMonthStart        = currentRange.start
             let lastMonthStart        = calendar.date(byAdding: .month, value: -1, to: thisMonthStart)!
             let daysInCurrent         = calendar.dateComponents([.day], from: thisMonthStart, to: now).day ?? 0
             let lastMonthEndCandidate = calendar.date(byAdding: .day, value: daysInCurrent, to: lastMonthStart)!
@@ -171,23 +186,26 @@ class ReportGenerator {
             previousRange             = (lastMonthStart, min(lastMonthEndCandidate, nextMonthStart))
         }
 
+        let names = ActivityNames(activities: activities, blocks: blocks)
+
         // 2. Filter blocks
         let currentBlocks  = filterBlocks(blocks, in: currentRange)
         let previousBlocks = filterBlocks(blocks, in: previousRange)
 
-        // 3. Durations
-        let currentTotal = calculateTotalDuration(currentBlocks)
+        // 3. Durations — clamped to each range so cross-boundary blocks
+        //    only contribute the portion that falls within the period.
+        let currentTotal = calculateTotalDuration(currentBlocks, in: currentRange)
         let unaccountedTotal = GapCalculator.totalUnaccountedDuration(
             in: currentBlocks, from: currentRange.start, to: currentRange.end
         )
 
-        var previousTotal = calculateTotalDuration(previousBlocks)
+        var previousTotal = calculateTotalDuration(previousBlocks, in: previousRange)
         if isAverageComparison { previousTotal /= 7.0 }
 
         // 4. Activity breakdown
-        let breakdown = generateBreakdown(blocks: currentBlocks, totalDuration: currentTotal)
+        let breakdown = generateBreakdown(blocks: currentBlocks, totalDuration: currentTotal, in: currentRange, names: names)
 
-        var previousBreakdown = generateBreakdown(blocks: previousBlocks, totalDuration: 1)
+        var previousBreakdown = generateBreakdown(blocks: previousBlocks, totalDuration: 1, in: previousRange, names: names)
         if isAverageComparison {
             previousBreakdown = previousBreakdown.map {
                 Report.ActivityBreakdown(name: $0.name, duration: $0.duration / 7.0,
@@ -208,16 +226,16 @@ class ReportGenerator {
         )
 
         // 6. Fragmentation index
-        let fragmentation = calculateFragmentation(blocks: currentBlocks)
+        let fragmentation = calculateFragmentation(blocks: currentBlocks, in: currentRange)
 
         // 7. Tag breakdown (from remarks in current range)
         let currentBlockIDs = Set(currentBlocks.map { $0.id })
         let currentRemarks  = remarks.filter { currentBlockIDs.contains($0.timeBlockID) }
-        let tagBreakdown    = calculateTagBreakdown(remarks: currentRemarks, blocks: currentBlocks)
+        let tagBreakdown    = calculateTagBreakdown(remarks: currentRemarks, blocks: currentBlocks, names: names)
 
         // 8. Highlights — top remarks from high-value (goal = .increase) activities
         let highlights = generateHighlights(
-            remarks: currentRemarks, blocks: currentBlocks, activities: activities
+            remarks: currentRemarks, blocks: currentBlocks, activities: activities, names: names
         )
 
         // 9. Date range label
@@ -241,22 +259,34 @@ class ReportGenerator {
     }
 
     // MARK: - Fragmentation Calculation
-
-    private func calculateFragmentation(blocks: [TimeBlock]) -> FragmentationData {
+    private func calculateFragmentation(blocks: [TimeBlock], in range: (start: Date, end: Date)) -> FragmentationData {
         guard !blocks.isEmpty else {
             return FragmentationData(switchesPerHour: 0, averageBlockDuration: 0)
         }
-        let totalSwitches = Double(blocks.reduce(0) { $0 + $1.switchCount })
-        let totalHours    = calculateTotalDuration(blocks) / 3600
-        let switchesPerHr = totalHours > 0 ? totalSwitches / totalHours : 0
-        let avgBlock      = calculateTotalDuration(blocks) / Double(blocks.count)
-        return FragmentationData(switchesPerHour: switchesPerHr, averageBlockDuration: avgBlock)
+        
+        // 1. Calculate total interruptions (Switches + Pauses)
+        // Every new block is a switch, and every pause is an interruption.
+        let totalPauses = blocks.reduce(0) { $0 + $1.pauseCount }
+        let totalInterruptions = Double(blocks.count + totalPauses)
+        
+        // 2. Frequency of interruptions per hour
+        let totalHours = calculateTotalDuration(blocks, in: range) / 3600
+        let interruptionsPerHr = totalHours > 0 ? totalInterruptions / totalHours : 0
+        
+        // 3. Average focus segment duration
+        // We divide the total tracked time by the number of uninterrupted segments.
+        let avgBlock = calculateTotalDuration(blocks, in: range) / totalInterruptions
+        
+        return FragmentationData(
+            switchesPerHour: interruptionsPerHr,
+            averageBlockDuration: avgBlock
+        )
     }
 
     // MARK: - Tag Breakdown
 
-    private func calculateTagBreakdown(remarks: [Remark], blocks: [TimeBlock]) -> [TagStat] {
-        let blockLookup = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0.activityName) })
+    private func calculateTagBreakdown(remarks: [Remark], blocks: [TimeBlock], names: ActivityNames) -> [TagStat] {
+        let blockLookup = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, names.name(for: $0)) })
 
         var tagData: [String: (count: Int, activities: Set<String>)] = [:]
         for remark in remarks {
@@ -281,7 +311,8 @@ class ReportGenerator {
     private func generateHighlights(
         remarks: [Remark],
         blocks: [TimeBlock],
-        activities: [Activity]
+        activities: [Activity],
+        names: ActivityNames
     ) -> [RemarkHighlight] {
         // Build lookup structures
         let blockLookup      = Dictionary(uniqueKeysWithValues: blocks.map { ($0.id, $0) })
@@ -292,8 +323,8 @@ class ReportGenerator {
 
         // Prioritise remarks on "Keep High" activities, then others
         let sorted = remarks.sorted { a, b in
-            let aGoal = blockLookup[a.timeBlockID].flatMap { activityGoalLookup[$0.activityName] } ?? .neutral
-            let bGoal = blockLookup[b.timeBlockID].flatMap { activityGoalLookup[$0.activityName] } ?? .neutral
+            let aGoal = blockLookup[a.timeBlockID].flatMap { activityGoalLookup[names.name(for: $0)] } ?? .neutral
+            let bGoal = blockLookup[b.timeBlockID].flatMap { activityGoalLookup[names.name(for: $0)] } ?? .neutral
             if aGoal == .increase && bGoal != .increase { return true }
             if aGoal != .increase && bGoal == .increase { return false }
             return a.timestamp > b.timestamp  // most recent first within same priority
@@ -304,7 +335,7 @@ class ReportGenerator {
             return RemarkHighlight(
                 id:            remark.id,
                 text:          remark.text,
-                activityName:  block.activityName,
+                activityName:  names.name(for: block),
                 activityColor: block.activityColor,
                 timestamp:     remark.timestamp,
                 tags:          remark.tags
@@ -314,24 +345,49 @@ class ReportGenerator {
 
     // MARK: - Helpers
 
+    /// Returns the portion of a block's active duration that falls within the given range.
+    /// Blocks that merely overlap the range are clamped so only the intersecting
+    /// segment is counted — this prevents a single cross-midnight block from
+    /// inflating a day's total beyond 24 hours.
+    private func clampedDuration(of block: TimeBlock, in range: (start: Date, end: Date)) -> TimeInterval {
+        let blockStart = block.startTime
+        let blockEnd   = block.endTime ?? Date()
+
+        // Clamp to the portion that actually falls within the report range
+        let effectiveStart = max(blockStart, range.start)
+        let effectiveEnd   = min(blockEnd,   range.end)
+
+        guard effectiveEnd > effectiveStart else { return 0 }
+
+        let clampedRaw = effectiveEnd.timeIntervalSince(effectiveStart)
+
+        // Proportionally scale down the pause duration.
+        // If only half the block falls within the range, assume roughly half
+        // the pause time belongs to this side. This is a reasonable heuristic
+        // because we don't store individual pause timestamps.
+        let fullRaw = blockEnd.timeIntervalSince(blockStart)
+        let overlapRatio = fullRaw > 0 ? clampedRaw / fullRaw : 1.0
+        let scaledPause  = block.pauseDuration * overlapRatio
+
+        return max(0, clampedRaw - scaledPause)
+    }
+
     private func filterBlocks(_ blocks: [TimeBlock], in range: (start: Date, end: Date)) -> [TimeBlock] {
-        blocks.filter { block in
-            guard block.activityID != nil else { return false }
-            guard block.startTime < range.end else { return false }
-            let blockEnd = block.endTime ?? Date()
-            return blockEnd > range.start
-        }
+        blocks.filter { $0.startTime < range.end && ($0.endTime ?? Date()) > range.start }
     }
 
-    private func calculateTotalDuration(_ blocks: [TimeBlock]) -> TimeInterval {
-        blocks.reduce(0) { $0 + $1.duration }
+    private func calculateTotalDuration(_ blocks: [TimeBlock], in range: (start: Date, end: Date)) -> TimeInterval {
+        blocks.reduce(0) { $0 + clampedDuration(of: $1, in: range) }
     }
 
-    private func generateBreakdown(blocks: [TimeBlock], totalDuration: TimeInterval) -> [Report.ActivityBreakdown] {
+    private func generateBreakdown(blocks: [TimeBlock], totalDuration: TimeInterval, in range: (start: Date, end: Date),
+                                   names: ActivityNames) -> [Report.ActivityBreakdown] {
         var dict: [String: (duration: TimeInterval, color: String)] = [:]
         for block in blocks {
-            let existing = dict[block.activityName]
-            dict[block.activityName] = ((existing?.duration ?? 0) + block.duration, block.activityColor)
+            let d = clampedDuration(of: block, in: range)
+            let name = names.name(for: block)
+            let existing = dict[name]
+            dict[name] = ((existing?.duration ?? 0) + d, block.activityColor)
         }
         return dict
             .map { name, value in

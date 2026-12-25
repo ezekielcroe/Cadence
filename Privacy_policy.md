@@ -1,54 +1,75 @@
 # Privacy Policy
 
-**Last Updated:** February 14, 2026
+**Last Updated:** December 25, 2026
 
 ## 1. Overview
 
-**Cadence** ("the App") is designed with a philosophy of **Data Sovereignty**. We believe that your time and your journal entries are personal assets. Therefore, the App is architected to be "Local-First." We do not operate a backend server, we do not create user accounts, and we do not collect, transmit, or sell your personal data.
+**Cadence** ("the App") keeps what you log on your device. There is no Cadence server and no account to create. We don't collect, sell or share your data, and we have no way to see it.
 
-## 2. Data Collection and Storage
+Cadence can also read some information already on your phone, such as your workouts or your location. It does this only for prompts you set up yourself, and only after iOS has asked for your permission. Section 3 describes each one.
 
-### 2.1 Local Storage
+## 2. What Cadence Stores
 
-All data entered into Cadence—including Activity definitions, Time Blocks, Remarks, and Day Notes—is stored locally on your device using Apple's **SwiftData** framework.
+### 2.1 On Your Device
 
-* **Ownership:** You own your data. You can export it at any time via the "Data Management" settings in CSV or JSON format.
-* **Access:** We (the developers) have no access to your database.
+* **Studies:** your questions, guesses, prompts and entries. An entry holds a time, how long it lasted if the study uses a timer, and whether you or a prompt logged it.
+* **Full-day journal:** your activities, time entries, notes, intentions and reflections.
+* **Settings:** your preferences, a timer that is still running, and what a prompt needs to work, such as when it last went off.
 
-### 2.2 iCloud Backups
+### 2.2 Backups
 
-If you have **iCloud Backup** enabled on your device, your local app data is included in those backups. This data is encrypted by Apple and is governed by [Apple's Privacy Policy](https://www.apple.com/legal/privacy/). We do not have access to these backups.
+If you use iCloud Backup, or back up your phone to a computer, iOS includes Cadence's data in that backup. This covers everything in 2.1, including entries logged from a workout, your sleep or your steps. iCloud backups are stored by Apple under [Apple's Privacy Policy](https://www.apple.com/legal/privacy/), and we can't open them. You can leave Cadence out of them in your phone's iCloud settings.
 
-### 2.3 User Defaults
+Cadence doesn't store or sync your data in iCloud in any other way.
 
-The App uses the device's local `UserDefaults` storage to save simple preferences, such as:
+### 2.3 Files You Export
 
-* Interface theme settings (Light/Dark mode).
-* Notification preferences.
-* Tracking timer state (to recover sessions after the app is backgrounded).
+You can export your journal as CSV or PDF, and save a full backup as a JSON file. These files go where you choose to save or send them. A copy of each CSV file also stays in the Cadence folder in the Files app until you delete it. A full backup includes the places in your prompts.
 
-## 3. App Permissions
+## 3. Permissions
 
-### 3.1 Notifications
+Each permission is optional and is requested when you first choose something that needs it. Cadence works without any of them.
 
-Cadence requests permission to send **Local Notifications**.
+| Permission | What it is for | What Cadence reads | What Cadence keeps |
+|---|---|---|---|
+| **Notifications** | Prompts, reminders and timer alerts | Nothing | Nothing |
+| **Location** | Prompts when you arrive at or leave a place | Whether you have arrived at or left a place, including while Cadence is closed if you choose "Always". Where you are on the map while you choose a place | The name, position and size of places you choose, and whether you are at one now. No history of where you have been |
+| **Health** | Prompts after a workout, when you wake up, or after a number of steps | When recent workouts and sleep began and ended, and today's steps | The time of the last workout or sleep it acted on |
+| **Screen Time** | Prompts after using your phone, or apps you choose, for a while | Only that the time you set was reached. Cadence can't see the names of the apps you choose or what you do in them | Your choice of apps, in a form Cadence can't read |
+| **Calendar** | Prompts before or after events | The titles, times and calendars of events in the past day and the next eight days, and whether you declined them | The calendars you choose, any words you ask it to look for, and the times of upcoming prompts |
 
-* **Purpose:** To alert you when an activity has been auto-stopped, or to remind you of your Morning Intention/Evening Reflection.
-* **Privacy:** These notifications are scheduled locally on your device. No data is sent to a push notification server.
+If you set a prompt to **Log without asking**, Cadence also adds an entry to your study when that prompt goes off. The entry holds a time and, for a study that uses a timer, a length. Entries added this way are labelled, and you can delete them.
 
-## 4. Analytics and Third-Party Services
+**Health information** is used only for the prompts you set up. It is never used for advertising, marketing or data mining, and never given to anyone else. Cadence doesn't write to the Health app.
 
-**Cadence contains no third-party tracking code.**
+## 4. Apple Services
 
-* No Google Analytics / Firebase.
-* No Facebook / Meta Pixel.
-* No advertising SDKs.
-* No crash reporting services that automatically upload logs.
+* **Maps:** when you choose a place, the map and the search come from Apple Maps. Apple receives what you search for and the area shown on the map.
+* **Siri and Shortcuts:** the names of your studies are available to Siri and Shortcuts on your device, so you can log by voice or with a shortcut. Apple handles those requests.
+* **Lock Screen:** a prompt shows the name of its study in notifications, on the Lock Screen and in the Dynamic Island.
 
-## 5. Changes to This Policy
+## 5. Analytics and Third Parties
 
-We may update our Privacy Policy from time to time. Since the App does not collect your email address, we advise you to review this page periodically for any changes. Continued use of the App implies acceptance of the updated policy.
+Cadence contains no analytics, advertising, tracking or other third-party code.
 
-## 6. Contact Us
+If you have chosen in iOS to share analytics with app developers, Apple may send us crash reports and usage figures for Cadence. These don't contain anything you have logged.
 
-If you have any questions or suggestions about our Privacy Policy, do not hesitate to contact us at: ezekielyeo@gmail.com
+## 6. Keeping and Deleting Your Data
+
+Your data stays on your device until you delete it. We hold no copy, so there is nothing for you to request from us.
+
+* **An entry or a study:** open it in Cadence and delete it there.
+* **Old journal records:** use Settings, then Data Management.
+* **Everything:** delete the app. This removes all of its data from your device.
+
+Copies in earlier phone backups, and files you exported, stay until you delete them or a newer backup replaces them.
+
+**To withdraw a permission,** open your phone's Settings app and choose Cadence. Access to Health is changed in the Health app, in your profile. Prompts that need the permission stop working, and entries you already have are kept.
+
+## 7. Changes to This Policy
+
+If this policy changes, the new version will appear on this page with a new date. Please check it when you update the App.
+
+## 8. Contact Us
+
+If you have any questions or suggestions about our Privacy Policy, please contact us at: ezekielyeo@gmail.com

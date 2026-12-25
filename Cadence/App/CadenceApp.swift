@@ -4,29 +4,29 @@ import UserNotifications
 
 @main
 struct CadenceApp: App {
+    private let notificationDelegate = NotificationDelegate()
     let modelContainer: ModelContainer
     
     @AppStorage("appTheme") private var appTheme: AppTheme = .system
+    @Environment(\.scenePhase) private var scenePhase
     
     init() {
+        BarTitles.apply()
         do {
-            let schema = Schema([
-                Activity.self,
-                ActivitySet.self,
-                TimeBlock.self,
-                TimeBlockRule.self,
-                Remark.self,       // NEW: first-class remarks
-                DayNote.self       // NEW: daily intention + reflection
-            ])
+            Accountability.migrateDefaultIfNeeded()
+            modelContainer = try CadenceSchema.makeContainer()
             
-            modelContainer = try ModelContainer(
-                for: schema,
-                configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)]
-            )
-            
+            let context = modelContainer.mainContext
+            let entries = (try? context.fetchCount(FetchDescriptor<TimeBlock>())) ?? 0
+            let notes = (try? context.fetchCount(FetchDescriptor<DayNote>())) ?? 0
+            FullDayJournal.migrateDefaultIfNeeded(hasEntries: entries + notes > 0)
+
             setupDefaultData()
-            requestNotificationPermissions()
+            // Notification permission is now asked for when it's needed
+            // (turning on a reminder, starting a timer with a goal).
+            UNUserNotificationCenter.current().delegate = notificationDelegate
             JournalNotificationManager.shared.rescheduleAll()
+            PromptManager.shared.start(with: modelContainer)
             
         } catch {
             fatalError("Could not initialize ModelContainer: \(error)")
@@ -39,6 +39,14 @@ struct CadenceApp: App {
                 .modelContainer(modelContainer)
                 .preferredColorScheme(appTheme.colorScheme)
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { PromptManager.shared.opened() }
+            if phase == .background { PromptRefresh.schedule() }
+        }
+        .backgroundTask(.appRefresh(PromptRefresh.identifier)) {
+            await PromptRefresh.schedule()
+            await PromptManager.shared.refresh()
+        }
     }
     
     // MARK: - First Launch Setup
@@ -49,11 +57,11 @@ struct CadenceApp: App {
         
         // Check if data exists
         let existingSets = (try? context.fetch(FetchDescriptor<ActivitySet>())) ?? []
-        guard existingSets.isEmpty else { return } // [cite: 13]
+        guard existingSets.isEmpty else { return }
         
         // MARK: 1. Create Sets
         let workSet     = ActivitySet(name: "Work",     isActive: true)
-        let personalSet = ActivitySet(name: "Personal", isActive: false) // [cite: 13]
+        let personalSet = ActivitySet(name: "Personal", isActive: false)
         
         context.insert(workSet)
         context.insert(personalSet)
@@ -86,7 +94,7 @@ struct CadenceApp: App {
         
         // Add specific work activities
         for (i, a) in workActivitiesData.enumerated() {
-            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2) // [cite: 16]
+            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2)
             context.insert(activity)
             workActivitiesArray.append(activity)
         }
@@ -96,10 +104,9 @@ struct CadenceApp: App {
         workActivitiesArray.append(commuteActivity)
         
         // Assign to Set
-        workSet.activities = workActivitiesArray // [cite: 17]
+        workSet.activities = workActivitiesArray
         
         // MARK: 4. Personal Specific Activities
-        // Note: Removed "Travel" and "Eating" to use the shared instances instead
         let personalActivitiesData: [(String, String, String)] = [
             ("Sleep",         "#3F51B5", "😴"),
             ("Exercise",      "#F44336", "💪"),
@@ -117,23 +124,19 @@ struct CadenceApp: App {
         
         // Add specific personal activities
         for (i, a) in personalActivitiesData.enumerated() {
-            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2) // [cite: 20]
+            let activity = Activity(name: a.0, color: a.1, sortOrder: i, emoji: a.2)
             context.insert(activity)
             personalActivitiesArray.append(activity)
         }
         
-        // Add shared activities to Personal
-        // Note: We reuse the exact same objects created in Step 2
         personalActivitiesArray.append(mealsActivity)
         personalActivitiesArray.append(commuteActivity)
         
         // Assign to Set
-        personalSet.activities = personalActivitiesArray // [cite: 20]
+        personalSet.activities = personalActivitiesArray
         
         // MARK: 5. Time Block Rules
         let calendar = Calendar.current
-        
-        // [cite: 21, 22, 23]
         let workStart     = calendar.date(from: DateComponents(hour: 8,  minute: 30))!
         let workEnd       = calendar.date(from: DateComponents(hour: 18, minute: 0))!
         let personalStart = calendar.date(from: DateComponents(hour: 18, minute: 0))!
@@ -144,27 +147,18 @@ struct CadenceApp: App {
             startTime: workStart,
             endTime: workEnd,
             linkedSetID: workSet.id,
-            daysOfWeek: [],
-            trackingMode: .on
-        )) // [cite: 24]
+            daysOfWeek: []
+        ))
         
         context.insert(TimeBlockRule(
             name: "Personal Time",
             startTime: personalStart,
             endTime: personalEnd,
             linkedSetID: personalSet.id,
-            daysOfWeek: [],
-            trackingMode: .on
-        )) // [cite: 25]
+            daysOfWeek: []
+        ))
         
-        try? context.save() // [cite: 26]
+        context.saveOrLog() 
     }
 
-    // MARK: - Permissions
-
-    private func requestNotificationPermissions() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, error in
-            if let error { print("Notification permission error: \(error)") }
-        }
-    }
 }

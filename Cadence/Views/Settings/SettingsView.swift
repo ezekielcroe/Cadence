@@ -23,251 +23,152 @@ enum AppTheme: String, CaseIterable, Identifiable {
 // MARK: - Main Settings View
 
 struct SettingsView: View {
-    @Environment(\.modelContext) private var modelContext
+    let onNew: (StudyDraft) -> Void
+
     @AppStorage("appTheme") private var appTheme: AppTheme = .system
+    @AppStorage(FullDayJournal.key) private var journalOn = true
 
     var body: some View {
         NavigationStack {
             Form {
-
-                // MARK: - Activities
                 Section {
                     NavigationLink {
-                        SetsView()
+                        GuideView(onNew: onNew)
                     } label: {
-                        Label("Activity Sets", systemImage: "square.grid.2x2")
+                        Label("Guide", systemImage: "lightbulb")
                     }
-                } header: {
-                    Text("Activities")
                 } footer: {
-                    Text("Manage your activity sets and the activities within each set.")
+                    Text("How studies work, and what each part of Cadence does.")
+                        .foregroundStyle(.inkSoft)
                 }
 
-                // MARK: - General
                 Section {
                     Picker("Appearance", selection: $appTheme) {
                         ForEach(AppTheme.allCases) { theme in
                             Text(theme.rawValue).tag(theme)
                         }
                     }
-
                     NavigationLink {
                         InterfaceSettingsView()
                     } label: {
                         Label("Interface & Haptics", systemImage: "hand.tap.fill")
                     }
-                } header: {
-                    Text("General")
-                }
-                
-                // MARK: - Journal
-                Section {
-                    NavigationLink {
-                        JournalSettingsView()
-                    } label: {
-                        Label("Journal & Reflection", systemImage: "sun.horizon")
-                    }
-                } header: {
-                    Text("Journal")
-                } footer: {
-                    Text("Configure daily intention and reflection reminders.")
-                }
-
-                // MARK: - Tracking Behavior
-                Section {
-                    NavigationLink {
-                        DefaultTrackingModeView()
-                    } label: {
-                        Label("Default Tracking Mode", systemImage: "clock.badge.questionmark")
-                    }
-
-                    NavigationLink {
-                        BackgroundTrackingView()
-                    } label: {
-                        Label("Background Tracking", systemImage: "moon.fill")
-                    }
-
                     NavigationLink {
                         NotificationSettingsView()
                     } label: {
                         Label("Notifications", systemImage: "bell.fill")
                     }
                 } header: {
-                    Text("Tracking Behavior")
-                } footer: {
-                    Text("Configure how Cadence records time when you switch contexts or leave the app.")
+                    SectionTitle("General")
                 }
 
-                // MARK: - Data & Storage
+                if journalOn {
+                    Section {
+                        NavigationLink {
+                            FullDayJournalSettingsView()
+                        } label: {
+                            Label("Full-Day Journal", systemImage: "book")
+                        }
+                    } footer: {
+                        Text("Activity sets, unlogged time, reminders and the timer.")
+                            .foregroundStyle(.inkSoft)
+                    }
+                }
+
                 Section {
                     NavigationLink {
                         DataManagementView()
                     } label: {
                         Label("Data Management", systemImage: "externaldrive.fill")
                     }
-                } header: {
-                    Text("Data & Storage")
                 } footer: {
-                    Text("Export CSVs, create backups, or archive old records.")
+                    Text(journalOn
+                         ? "Create or restore a backup, export the journal as CSV, or archive old records. Timesheet PDFs are exported from Insights."
+                         : "Create a backup, or restore one.")
+                        .foregroundStyle(.inkSoft)
                 }
 
-                // MARK: - About
-                Section {
-                    HStack {
-                        Text("Version")
-                        Spacer()
-                        Text("1.0.0 (Phase 1)")
-                            .foregroundStyle(.secondary)
-                    }
-
-                    DisclosureGroup {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("Time Blocks can automatically switch your Activity Set (e.g., to 'Work') and control tracking behavior.")
-                            Text("Use 'Tracking On' to enforce accountability (gaps are tracked). Use 'Paused' for sleep to ignore gaps.")
-                            Text("The 'Default Mode' applies whenever you are outside of these specific Time Blocks.")
-                        }
-                        .font(.caption)
-                        .padding(.vertical, 4)
-                    } label: {
-                        Label("Quick Tips", systemImage: "lightbulb.fill")
-                    }
-                } header: {
-                    Text("About")
-                }
+                AboutSection()
             }
+            .labelStyle(WarmIconLabelStyle())
+            .paper()
             .navigationTitle("Settings")
         }
     }
 }
 
-// MARK: - Default Tracking Mode View
-
-struct DefaultTrackingModeView: View {
-    @AppStorage("defaultTrackingMode") private var defaultTrackingModeRaw: String = TrackingMode.on.rawValue
+private struct AboutSection: View {
+    /// Has to match the policy address in App Store Connect.
+    private static let privacyPolicy = URL(string: "https://github.com/ezekielcroe/Cadence/blob/main/Privacy_policy.md")!
 
     var body: some View {
-        Form {
-            Section {
-                Text("Controls whether the app tracks activities and creates gaps by default.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section {
-                Toggle("Enable Tracking by Default", isOn: Binding(
-                    get: { defaultTrackingModeRaw == TrackingMode.on.rawValue },
-                    set: { newValue in
-                        defaultTrackingModeRaw = newValue ? TrackingMode.on.rawValue : TrackingMode.off.rawValue
-                    }
-                ))
-            } header: {
-                Text("Default Mode")
-            } footer: {
-                Text("When enabled, the app will track activities and create gaps for untracked time. When disabled, the tracker is paused.")
-            }
-
-            Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("How Tracking Works", systemImage: "info.circle")
-                        .font(.headline)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .top) {
-                            Image(systemName: "clock.badge.checkmark")
-                                .foregroundStyle(.blue)
-                                .frame(width: 24)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Tracking On").fontWeight(.medium)
-                                Text("• Records all activities\n• Creates gaps when you stop\n• Auto-switches activity sets")
-                                    .font(.caption)
-                            }
-                        }
-
-                        HStack(alignment: .top) {
-                            Image(systemName: "clock.badge.xmark")
-                                .foregroundStyle(.gray)
-                                .frame(width: 24)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Tracking Off").fontWeight(.medium)
-                                Text("• Tracker is paused\n• No activities recorded\n• Use for sleep or downtime")
-                                    .font(.caption)
-                            }
-                        }
-                    }
+        Section {
+            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
+            Link(destination: Self.privacyPolicy) {
+                LabeledContent {
+                    Image(systemName: "arrow.up.right")
+                        .accessibilityHidden(true)
+                } label: {
+                    Label("Privacy Policy", systemImage: "hand.raised")
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            } header: {
-                Text("About Tracking Modes")
             }
+            .accessibilityHint("Opens in your browser")
+        } header: {
+            SectionTitle("About")
         }
-        .navigationTitle("Default Tracking Mode")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-// MARK: - Background Tracking View
+// MARK: - Timer & Display Settings View
 
-struct BackgroundTrackingView: View {
-    @AppStorage("maxBackgroundDuration") private var maxBackgroundDuration: Double = 900
-
-    let durationOptions: [(label: String, value: TimeInterval)] = [
-        ("10 minutes",  600),
-        ("15 minutes",  900),
-        ("30 minutes", 1800),
-        ("45 minutes", 2700),
-        ("1 hour",     3600),
-        ("2 hours",    7200),
-        ("Never stop", .infinity)
-    ]
+struct TimerDisplaySettingsView: View {
+    @AppStorage("keepScreenOnWhileTracking") private var keepScreenOn = false
 
     var body: some View {
         Form {
             Section {
-                Text("When you background the app, the current activity continues tracking. Set a maximum duration after which the activity will automatically stop.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                Toggle("Keep Screen On While Tracking", isOn: $keepScreenOn)
+            } header: {
+                SectionTitle("Display")
+            } footer: {
+                Text("Prevents auto-lock while an activity is being tracked. Automatically re-enables when you stop tracking.")
+                    .foregroundStyle(.inkSoft)
             }
 
-            Section {
-                Picker("Duration", selection: $maxBackgroundDuration) {
-                    ForEach(durationOptions, id: \.value) { option in
-                        Text(option.label).tag(option.value)
+            if keepScreenOn {
+                Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: "battery.50")
+                            .foregroundStyle(Color.amber)
+                            .font(.title3)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Battery Impact")
+                                .font(.subheadline).fontWeight(.medium)
+                            Text("Keeping the screen on uses more battery. Consider plugging in during long sessions.")
+                                .font(.caption).foregroundStyle(.inkSoft)
+                        }
                     }
-                }
-                .pickerStyle(.inline)
-            } header: {
-                Text("Auto-Stop Duration")
-            } footer: {
-                if maxBackgroundDuration == .infinity {
-                    Text("Activity will continue tracking indefinitely while in background")
-                } else {
-                    Text("Activity will stop after \(maxBackgroundDuration.formattedDuration) in background")
+                    .padding(.vertical, 4)
                 }
             }
 
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("How Background Tracking Works", systemImage: "info.circle")
+                    Label("When To Use This", systemImage: "info.circle")
                         .font(.headline)
 
-                    Text("• When you background the app, we record the timestamp")
-                    Text("• When you return, we calculate elapsed time and add it to your activity")
-                    Text("• This doesn't drain battery — no actual background processing happens")
-                    Text("• To switch activities, you must open the app")
-
-                    if maxBackgroundDuration != .infinity {
-                        Text("\n• If you're away longer than \(maxBackgroundDuration.formattedDuration), the activity stops at that time")
-                            .foregroundStyle(.orange)
-                    }
+                    Text("Enable this when you want to glance at the countdown without unlocking your phone, or to ensure the timer-completion sound plays reliably (it fires through the speaker when the app is in the foreground).")
+                    Text("If you're using a session timer (set via the bell icon on the tracking screen), keeping the screen on guarantees you'll hear the completion alert even with the phone sitting nearby.")
+                    Text("The screen turns off automatically when you stop tracking or when no activity is active.")
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSoft)
             } header: {
-                Text("About")
+                SectionTitle("About")
             }
         }
-        .navigationTitle("Background Tracking")
+        .paper()
+        .navigationTitle("Timer & Display")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -276,43 +177,80 @@ struct BackgroundTrackingView: View {
 
 struct NotificationSettingsView: View {
     @AppStorage("notificationsEnabled") private var notificationsEnabled = true
+    @AppStorage(FullDayJournal.key) private var journalOn = true
+    @AppStorage("inactivityReminderEnabled") private var inactivityEnabled = false
+    @AppStorage("inactivityReminderInterval") private var inactivityInterval: Double = 1800
+
     @State private var showingPermissionAlert = false
+
+    let inactivityOptions: [(label: String, value: TimeInterval)] = [
+        ("15 minutes",  900),
+        ("30 minutes", 1800),
+        ("1 hour",     3600),
+        ("2 hours",    7200),
+        ("4 hours",   14400),
+    ]
 
     var body: some View {
         Form {
-            Section {
-                Text("Get notified when activities stop in background and when activity sets change automatically.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
             Section {
                 Toggle("Enable Notifications", isOn: $notificationsEnabled)
                     .onChange(of: notificationsEnabled) { _, newValue in
                         if newValue { checkAndRequestNotificationPermission() }
                     }
-            } header: {
-                Text("Notifications")
+            } footer: {
+                Text("With these off, studies can’t prompt you. The daily check still waits on Today, and prompts that log without asking carry on.")
+                    .foregroundStyle(.inkSoft)
             }
 
             if notificationsEnabled {
                 Section {
-                    HStack {
-                        Image(systemName: "bell.badge").foregroundStyle(.orange)
-                        Text("You'll receive reminders before activities stop in background")
-                            .font(.caption)
-                    }
-
-                    HStack {
-                        Image(systemName: "arrow.triangle.swap").foregroundStyle(.blue)
-                        Text("You'll be notified when activity sets change automatically")
-                            .font(.caption)
+                    Label("Prompts you’ve added to your studies", systemImage: "bell")
+                    Label("The daily check for any you missed", systemImage: "checklist")
+                    if journalOn {
+                        Label("The end of a session timer, with a sound, even while Cadence is closed", systemImage: "timer")
+                        Label("Your activity set changing on a schedule", systemImage: "arrow.triangle.swap")
                     }
                 } header: {
-                    Text("Active Notifications")
+                    SectionTitle("What You'll Receive")
+                }
+            }
+
+            if notificationsEnabled && journalOn {
+                // MARK: Inactivity Reminder
+                Section {
+                    Toggle("Inactivity Reminder", isOn: $inactivityEnabled)
+                        .onChange(of: inactivityEnabled) { _, isOn in
+                            guard isOn else { return }
+                            NotificationPermission.requestIfNeeded { granted in
+                                if !granted {
+                                    inactivityEnabled = false
+                                    showingPermissionAlert = true
+                                }
+                            }
+                        }
+
+                    if inactivityEnabled {
+                        Picker("Remind after", selection: $inactivityInterval) {
+                            ForEach(inactivityOptions, id: \.value) { option in
+                                Text(option.label).tag(option.value)
+                            }
+                        }
+                    }
+                } header: {
+                    SectionTitle("Inactivity Reminder")
+                } footer: {
+                    if inactivityEnabled {
+                        Text("If nothing is logged for \(inactivityInterval.formattedDuration) after your last entry, and no timer is running, you'll get a nudge to log what you've been doing.")
+                            .foregroundStyle(.inkSoft)
+                    } else {
+                        Text("Get a reminder when you haven't logged any activity for a while. Helpful if you tend to forget to track.")
+                            .foregroundStyle(.inkSoft)
+                    }
                 }
             }
         }
+        .paper()
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { checkNotificationPermission() }
@@ -324,9 +262,11 @@ struct NotificationSettingsView: View {
             }
             Button("Cancel", role: .cancel) { notificationsEnabled = false }
         } message: {
-            Text("Please enable notifications in Settings to receive activity reminders")
+            Text("Turn on notifications for Cadence in Settings to get prompts and reminders.")
         }
     }
+
+    // MARK: - Permission Handling
 
     private func checkAndRequestNotificationPermission() {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
@@ -373,9 +313,9 @@ struct InterfaceSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Text("Customize how the app responds to your interactions.")
+                Text("Customize how the app feels when you interact with it.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSoft)
             }
 
             Section {
@@ -398,66 +338,20 @@ struct InterfaceSettingsView: View {
                     }
                 }
             } header: {
-                Text("Haptic Feedback")
+                SectionTitle("Haptic Feedback")
             } footer: {
-                Text("Feel physical feedback when tapping activity buttons and control buttons")
+                Text("Haptics fire when you tap activity buttons, start/stop tracking, and when a timer completes.")
+                    .foregroundStyle(.inkSoft)
             }
         }
+        .paper()
         .navigationTitle("Interface")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-// MARK: - Haptic Manager
-
-class HapticManager {
-    static let shared = HapticManager()
-
-    private let impactLight     = UIImpactFeedbackGenerator(style: .light)
-    private let impactMedium    = UIImpactFeedbackGenerator(style: .medium)
-    private let impactHeavy     = UIImpactFeedbackGenerator(style: .heavy)
-    private let selectionGen    = UISelectionFeedbackGenerator()
-    private let notificationGen = UINotificationFeedbackGenerator()
-
-    private init() {
-        impactLight.prepare()
-        impactMedium.prepare()
-        impactHeavy.prepare()
-        selectionGen.prepare()
-        notificationGen.prepare()
-    }
-
-    func impact(style: UIImpactFeedbackGenerator.FeedbackStyle = .medium, intensity: CGFloat = 1.0) {
-        guard UserDefaults.standard.bool(forKey: "hapticsEnabled") else { return }
-        switch style {
-        case .light:  impactLight.impactOccurred(intensity: intensity)
-        case .medium: impactMedium.impactOccurred(intensity: intensity)
-        case .heavy:  impactHeavy.impactOccurred(intensity: intensity)
-        case .soft:   impactLight.impactOccurred(intensity: intensity * 0.7)
-        case .rigid:  impactHeavy.impactOccurred(intensity: intensity * 1.2)
-        @unknown default: impactMedium.impactOccurred(intensity: intensity)
-        }
-    }
-
-    func selection() {
-        guard UserDefaults.standard.bool(forKey: "hapticsEnabled") else { return }
-        selectionGen.selectionChanged()
-    }
-
-    func notification(type: UINotificationFeedbackGenerator.FeedbackType) {
-        guard UserDefaults.standard.bool(forKey: "hapticsEnabled") else { return }
-        notificationGen.notificationOccurred(type)
     }
 }
 
 // MARK: - Preview
 
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
-    let container = try! ModelContainer(
-        for: Activity.self, ActivitySet.self, TimeBlock.self, TimeBlockRule.self,
-             Remark.self, DayNote.self,
-        configurations: config
-    )
-    return SettingsView().modelContainer(container)
+    SettingsView(onNew: { _ in }).modelContainer(try! CadenceSchema.makeContainer(inMemory: true))
 }

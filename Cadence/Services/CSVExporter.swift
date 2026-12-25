@@ -9,7 +9,8 @@ import Foundation
 import SwiftData
 
 class CSVExporter {
-
+    
+    
     // MARK: - Export Options
 
     struct ExportOptions {
@@ -99,7 +100,7 @@ class CSVExporter {
             row.append(formatDuration(block.duration))
         }
         if options.includePauseDuration {
-            row.append(formatDuration(block.totalPauseDuration))
+            row.append(formatDuration(block.pauseDuration))
         }
         if options.includeSwitchCount {
             row.append("\(block.switchCount)")

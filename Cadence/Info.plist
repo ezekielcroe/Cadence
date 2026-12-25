@@ -35,6 +35,26 @@
         <string>UIInterfaceOrientationPortrait</string>
     </array>
 
+    <key>NSSupportsLiveActivities</key>
+    <true/>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Cadence uses your location to prompt you when you arrive at or leave a place, such as the gym.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>“Always” lets a study prompt you, or log for you, when you arrive at or leave a place, such as the gym, even with Cadence closed.</string>
+
+    <key>NSHealthShareUsageDescription</key>
+    <string>Cadence reads your workouts, sleep or steps for prompts that use them, such as asking you to log a meal after a workout. An entry it logs for you keeps only the time and length.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Cadence reads your events so a study can prompt you before or after them, such as when a meeting ends. It never changes them.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>fetch</string>
+    </array>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+        <string>GeekyZeke.Cadence.prompts</string>
+    </array>
+
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
 </dict>
