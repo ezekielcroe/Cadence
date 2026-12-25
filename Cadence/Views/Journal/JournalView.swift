@@ -11,8 +11,8 @@
 //            with Fill, swipe to edit or delete, Select → Merge / Delete.
 //
 //  One search (notes), one filter (activity and/or tag), one month
-//  navigator. Tap an entry to open it; everything else is a swipe or the
-//  long-press menu.
+//  navigator. Tap an entry to open it, beside the days when there's room;
+//  everything else is a swipe or the long-press menu.
 //
 
 import SwiftUI
@@ -27,8 +27,11 @@ struct JournalView: View {
     @AppStorage("journal.mode") private var modeRaw = JournalMode.diary.rawValue
 
     @State private var month = Date()
-    @State private var path: [EntryRoute] = []
+    @State private var opened: EntryRoute?
+    /// The entry at the top of the list, for the page until one is opened.
+    @State private var firstListed: EntryRoute?
     @State private var searchText = ""
+    @FocusState private var isTypingSearch: Bool
     @State private var selectedActivity: String?
     @State private var selectedTag: String?
 
@@ -95,7 +98,7 @@ struct JournalView: View {
 
     private var actions: DayPageActions {
         DayPageActions(
-            open: { path.append(EntryRoute(blockID: $0.id)) },
+            open: { opened = EntryRoute(blockID: $0.id) },
             addNote: { editorTarget = .newNote(blockID: $0.id) },
             editNote: { editorTarget = .editNote(remarkID: $0.id) },
             editTimes: { editingBlock = $0 },
@@ -112,7 +115,7 @@ struct JournalView: View {
     // MARK: - Body
 
     var body: some View {
-        NavigationStack(path: $path) {
+        ListAndPage(opened: $opened, standIn: firstListed, hasSmallTitle: true) { highlighted in
             VStack(spacing: 0) {
                 if searchText.isEmpty {
                     monthNavigator
@@ -127,25 +130,30 @@ struct JournalView: View {
                         accountable: accountable,
                         isSelecting: isSelecting,
                         selectedIDs: $selectedIDs,
+                        // It would look like one of the selected.
+                        highlightedID: isSelecting ? nil : highlighted?.blockID,
+                        firstListed: $firstListed,
                         actions: actions,
                         onClearFilters: clearFilters
                     )
                     .id(monthRange.start)
                 } else {
-                    SearchListView(searchText: searchText)
+                    SearchListView(searchText: searchText, highlightedID: highlighted?.blockID) { result in
+                        opened = result
+                        isTypingSearch = false   // the keyboard would cover the page beside it
+                    }
                 }
             }
             .background { Paper() }
             .navigationTitle("Journal")
-            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search notes")
+            .searchTyping($isTypingSearch)
             .toolbar { toolbar }
-            .navigationDestination(for: EntryRoute.self) { route in
-                EntryDetailView(blockID: route.blockID)
-            }
             .safeAreaInset(edge: .bottom) { bottomBar }
             .animation(.quick, value: isSelecting)
             .animation(.quick, value: lastDeleted.isEmpty)
+        } page: { route in
+            EntryDetailView(blockID: route.blockID) { opened = nil }
         }
         .onChange(of: modeRaw) { _, _ in endSelection() }
         .task(id: lastDeletedID) {
@@ -337,10 +345,7 @@ struct JournalView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Button { addMode = .manual } label: {
-                Image(systemName: "plus")
-            }
-            .accessibilityLabel("Add an entry")
+            Button("Add an entry", systemImage: "plus") { addMode = .manual }
         }
     }
 
@@ -435,6 +440,9 @@ private struct JournalMonthList: View {
     let accountable: Bool
     let isSelecting: Bool
     @Binding var selectedIDs: Set<UUID>
+    /// The entry whose page is beside the list.
+    let highlightedID: UUID?
+    @Binding var firstListed: EntryRoute?
     let actions: DayPageActions
     let onClearFilters: () -> Void
 
@@ -443,7 +451,8 @@ private struct JournalMonthList: View {
 
     init(start: Date, end: Date, mode: JournalView.JournalMode,
          activityName: String?, names: ActivityNames, tag: String?, accountable: Bool,
-         isSelecting: Bool, selectedIDs: Binding<Set<UUID>>, actions: DayPageActions,
+         isSelecting: Bool, selectedIDs: Binding<Set<UUID>>, highlightedID: UUID?,
+         firstListed: Binding<EntryRoute?>, actions: DayPageActions,
          onClearFilters: @escaping () -> Void) {
         self.start = start
         self.end = end
@@ -454,6 +463,8 @@ private struct JournalMonthList: View {
         self.accountable = accountable
         self.isSelecting = isSelecting
         self._selectedIDs = selectedIDs
+        self.highlightedID = highlightedID
+        self._firstListed = firstListed
         self.actions = actions
         self.onClearFilters = onClearFilters
 
@@ -512,6 +523,9 @@ private struct JournalMonthList: View {
         }
         .paper()
         .listStyle(.insetGrouped)
+        .onChange(of: visible.lazy.compactMap(\.entries.first).first?.id, initial: true) { _, id in
+            firstListed = id.map { EntryRoute(blockID: $0) }
+        }
     }
 
     // MARK: - A day
@@ -577,7 +591,7 @@ private struct JournalMonthList: View {
                 onEditTimes: canEdit ? { actions.editTimes(entry.block) } : nil,
                 onDelete: canEdit ? { actions.delete(entry.block) } : nil
             )
-            .journalRow()
+            .journalRow(isHighlighted: entry.id == highlightedID)
             .swipeActions(edge: .trailing) {
                 if canEdit {
                     Button(role: .destructive) { actions.delete(entry.block) } label: {
@@ -597,7 +611,7 @@ private struct JournalMonthList: View {
                         actions.open(entry.block)
                     }
                 }
-                .journalRow()
+                .journalRow(isHighlighted: entry.id == highlightedID)
                 .swipeActions(edge: .trailing) {
                     if canEdit && !isSelecting {
                         Button(role: .destructive) { actions.delete(entry.block) } label: {
@@ -655,9 +669,21 @@ private struct JournalMonthList: View {
 
 private extension View {
     /// Edge-to-edge row with no separators; the time gutter does the aligning.
-    func journalRow() -> some View {
+    func journalRow(isHighlighted: Bool = false) -> some View {
         self
+            .cardRow(isHighlighted: isHighlighted)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 16))
+    }
+}
+
+// MARK: - Search
+
+private extension View {
+    /// Follows the search field's keyboard, so it can be put away. Before
+    /// iOS 18 it stays up until it's dismissed by hand.
+    @ViewBuilder
+    func searchTyping(_ isTyping: FocusState<Bool>.Binding) -> some View {
+        if #available(iOS 18, *) { searchFocused(isTyping) } else { self }
     }
 }

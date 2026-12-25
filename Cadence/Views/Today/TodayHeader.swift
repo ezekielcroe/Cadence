@@ -13,6 +13,9 @@ struct TodayHeader: View {
     let now: Date
     let marks: [DayDial.Mark]
     let isStudying: Bool
+    /// With the space of a whole page, the ring goes under the greeting and
+    /// is large enough to read the day from.
+    var hasOwnPage = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var logged: String {
@@ -20,25 +23,33 @@ struct TodayHeader: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(DayLight.greeting(at: now))
-                    .font(.title.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .foregroundStyle(.inkSoft)
-                if isStudying {
-                    Text(logged)
-                        .foregroundStyle(.inkSoft)
-                }
-            }
-            Spacer(minLength: 0)
+        let layout = hasOwnPage
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        layout {
+            greeting
+                .frame(maxWidth: .infinity, alignment: .leading)
             if !typeSize.isAccessibilitySize {
-                DayDial(now: now, marks: marks)
+                DayDial(now: now, marks: marks, size: hasOwnPage ? 200 : DayDial.usualSize)
+                    .frame(maxWidth: hasOwnPage ? .infinity : nil)
             }
         }
         .padding(.horizontal, 4)
-        .padding(.bottom, 8)
+        .padding(.bottom, hasOwnPage ? 20 : 8)
+    }
+
+    private var greeting: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(DayLight.greeting(at: now))
+                .font(.title.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Text(now, format: .dateTime.weekday(.wide).day().month(.wide))
+                .foregroundStyle(.inkSoft)
+            if isStudying {
+                Text(logged)
+                    .foregroundStyle(.inkSoft)
+            }
+        }
     }
 }
 
@@ -52,10 +63,13 @@ struct DayDial: View {
 
     let now: Date
     let marks: [Mark]
+    let size: Double
     @Environment(\.colorScheme) private var scheme
 
-    private static let size = 92.0
-    private static let width = 10.0
+    /// Beside the greeting. The parts are drawn for this size, and grow with it.
+    static let usualSize = 92.0
+    private var scale: Double { size / Self.usualSize }
+    private var width: Double { 10 * scale }
 
     /// Night blue, through apricot, to coral, and back into the night.
     private static let day = AngularGradient(stops: [
@@ -81,27 +95,28 @@ struct DayDial: View {
         let done = DayLight.fraction(of: now)
         ZStack {
             Circle()
-                .stroke(Color.ink.opacity(0.08), lineWidth: Self.width)
+                .stroke(Color.ink.opacity(0.08), lineWidth: width)
             Circle()
                 .trim(from: 0, to: done)
-                .stroke(Self.day, style: StrokeStyle(lineWidth: Self.width, lineCap: .round))
+                .stroke(Self.day, style: StrokeStyle(lineWidth: width, lineCap: .round))
                 .rotationEffect(.degrees(90))
             Circle()
                 .fill(.white)
-                .frame(width: 5, height: 5)
-                .modifier(OnDial(fraction: done, radius: Self.size / 2))
+                .frame(width: 5 * scale, height: 5 * scale)
+                .modifier(OnDial(fraction: done, radius: size / 2))
             ForEach(marks) { mark in
                 Circle()
                     .fill(StudyPalette.mark(mark.colorIndex, in: scheme))
-                    .frame(width: 7, height: 7)
-                    .modifier(OnDial(fraction: mark.fraction, radius: Self.size / 2 - 13))
+                    // Grow less than the ring, so close ones can be told apart.
+                    .frame(width: 6 + scale, height: 6 + scale)
+                    .modifier(OnDial(fraction: mark.fraction, radius: size / 2 - 13 * scale))
             }
             Image(systemName: symbol)
-                .font(.system(size: 20))
+                .font(.system(size: 20 * scale))
                 .foregroundStyle(DayLight(now) == .night ? Color.dusk : .amber)
         }
-        .frame(width: Self.size, height: Self.size)
-        .padding(Self.width / 2)
+        .frame(width: size, height: size)
+        .padding(width / 2)
         // The greeting beside it says the same.
         .accessibilityHidden(true)
     }

@@ -19,23 +19,18 @@ struct ExampleResultView: View {
 
     var body: some View {
         let progress = StudyProgress(example)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Label("An example with made-up entries. Nothing here is saved.", systemImage: "info.circle")
-                    .font(.subheadline)
-                    .foregroundStyle(.inkSoft)
-                    .padding(.horizontal, 4)
-                StudyReport(question: example.question, finding: progress.finding(), progress: progress,
-                            symbol: example.symbol, colorIndex: example.colorIndex,
-                            facts: progress.facts(cue: example.cue, guess: example.guess, buttonLabel: example.buttonLabel))
-                ExampleStartButton(canStart: StudyStore.running(studies).count < StudyStore.maximumRunning) {
-                    onNew(ExampleStudy.draft)
-                }
+        Spread { _ in
+            Label("An example with made-up entries. Nothing here is saved.", systemImage: "info.circle")
+                .font(.subheadline)
+                .foregroundStyle(.inkSoft)
+                .padding(.horizontal, 4)
+            StudyReport(question: example.question, finding: progress.finding(), progress: progress,
+                        symbol: example.symbol, colorIndex: example.colorIndex)
+        } second: { _ in
+            StudyFactList(facts: progress.facts(cue: example.cue, guess: example.guess, buttonLabel: example.buttonLabel))
+            ExampleStartButton(canStart: StudyStore.running(studies).count < StudyStore.maximumRunning) {
+                onNew(ExampleStudy.draft)
             }
-            .foregroundStyle(Color.ink)
-            .frame(maxWidth: 640)
-            .padding()
-            .frame(maxWidth: .infinity)
         }
         .paper()
         .navigationTitle("Example Result")

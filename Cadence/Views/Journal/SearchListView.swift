@@ -19,9 +19,13 @@ struct SearchListView: View {
     @State private var blockCache: [UUID: TimeBlock] = [:]
 
     private let searchText: String
+    private let highlightedID: UUID?
+    private let onOpen: (EntryRoute) -> Void
 
-    init(searchText: String) {
+    init(searchText: String, highlightedID: UUID?, onOpen: @escaping (EntryRoute) -> Void) {
         self.searchText = searchText
+        self.highlightedID = highlightedID
+        self.onOpen = onOpen
 
         _matches = Query(
             filter: #Predicate {
@@ -57,10 +61,11 @@ struct SearchListView: View {
         List {
             if matches.isEmpty {
                 ContentUnavailableView.search(text: searchText)
+                    .cardRow()
             } else {
                 Section(header: Text("\(matches.count) note\(matches.count == 1 ? "" : "s")").sectionTitleStyle()) {
                     ForEach(matches) { remark in
-                        NavigationLink(value: EntryRoute(blockID: remark.timeBlockID)) {
+                        Button { onOpen(EntryRoute(blockID: remark.timeBlockID)) } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             
                             // Context Header (Date + Activity)
@@ -81,6 +86,7 @@ struct SearchListView: View {
                                             .foregroundStyle(.inkSoft)
                                     }
                                 }
+                                CardChevron()
                             }
                             
                             // The Remark Content
@@ -93,7 +99,10 @@ struct SearchListView: View {
                             }
                         }
                         .padding(.vertical, 4)
+                        .contentShape(.rect)
                         }
+                        .buttonStyle(.plain)
+                        .cardRow(isHighlighted: remark.timeBlockID == highlightedID)
                     }
                 }
             }

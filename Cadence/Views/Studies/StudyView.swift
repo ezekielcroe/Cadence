@@ -37,30 +37,28 @@ struct StudyView: View {
             .map { (name: $0.name, progress: StudyProgress($0)) }
 
         return ScrollViewReader { scroller in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    StudyReport(question: study.question, finding: progress.finding(comparedWith: earlier?.progress),
-                                progress: progress, symbol: study.symbol, colorIndex: study.colorIndex,
-                                facts: progress.facts(cue: study.cue, guess: study.guess,
-                                                      buttonLabel: study.buttonLabel, earlier: earlier),
-                                entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
-                    if !progress.isFinished { StudyPromptsPanel(study: study).id(Self.promptsID) }
-                    if progress.isFinished {
-                        StudyNextSteps(
-                            canStart: StudyStore.running(studies).count < StudyStore.maximumRunning,
-                            onChange: { onNew(.changing(study)) },
-                            onRepeat: { onNew(.repeating(study)) }
-                        )
-                    }
+            Spread { _ in
+                StudyReport(question: study.question, finding: progress.finding(comparedWith: earlier?.progress),
+                            progress: progress, symbol: study.symbol, colorIndex: study.colorIndex)
+            } second: { _ in
+                StudyFactList(facts: progress.facts(cue: study.cue, guess: study.guess,
+                                                    buttonLabel: study.buttonLabel, earlier: earlier),
+                              entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
+                if progress.isFinished {
+                    StudyNextSteps(
+                        canStart: StudyStore.running(studies).count < StudyStore.maximumRunning,
+                        onChange: { onNew(.changing(study)) },
+                        onRepeat: { onNew(.repeating(study)) }
+                    )
+                } else {
+                    StudyPromptsPanel(study: study)
+                        .id(Self.promptsID)
+                        .onAppear {
+                            guard route.opensPrompts, !hasOpenedPrompts else { return }
+                            hasOpenedPrompts = true
+                            scroller.scrollTo(Self.promptsID, anchor: .top)
+                        }
                 }
-                .frame(maxWidth: 640)
-                .padding()
-                .frame(maxWidth: .infinity)
-            }
-            .onAppear {
-                guard route.opensPrompts, !hasOpenedPrompts else { return }
-                hasOpenedPrompts = true
-                scroller.scrollTo(Self.promptsID, anchor: .top)
             }
         }
         .paper()

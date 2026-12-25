@@ -27,16 +27,20 @@ struct SettingsView: View {
 
     @AppStorage("appTheme") private var appTheme: AppTheme = .system
     @AppStorage(FullDayJournal.key) private var journalOn = true
+    @State private var opened: SettingsPage?
+
+    private enum SettingsPage: Hashable {
+        case guide, interface, notifications, journal, data
+    }
 
     var body: some View {
-        NavigationStack {
-            Form {
+        ListAndPage(opened: $opened, standIn: .guide) { highlighted in
+            List(selection: $opened) {
                 Section {
-                    NavigationLink {
-                        GuideView(onNew: onNew)
-                    } label: {
+                    NavigationLink(value: SettingsPage.guide) {
                         Label("Guide", systemImage: "lightbulb")
                     }
+                    .cardRow(isHighlighted: highlighted == .guide)
                 } footer: {
                     Text("How studies work, and what each part of Cadence does.")
                         .foregroundStyle(.inkSoft)
@@ -48,27 +52,25 @@ struct SettingsView: View {
                             Text(theme.rawValue).tag(theme)
                         }
                     }
-                    NavigationLink {
-                        InterfaceSettingsView()
-                    } label: {
+                    .cardRow()
+                    NavigationLink(value: SettingsPage.interface) {
                         Label("Interface & Haptics", systemImage: "hand.tap.fill")
                     }
-                    NavigationLink {
-                        NotificationSettingsView()
-                    } label: {
+                    .cardRow(isHighlighted: highlighted == .interface)
+                    NavigationLink(value: SettingsPage.notifications) {
                         Label("Notifications", systemImage: "bell.fill")
                     }
+                    .cardRow(isHighlighted: highlighted == .notifications)
                 } header: {
                     SectionTitle("General")
                 }
 
                 if journalOn {
                     Section {
-                        NavigationLink {
-                            FullDayJournalSettingsView()
-                        } label: {
+                        NavigationLink(value: SettingsPage.journal) {
                             Label("Full-Day Journal", systemImage: "book")
                         }
+                        .cardRow(isHighlighted: highlighted == .journal)
                     } footer: {
                         Text("Activity sets, unlogged time, reminders and the timer.")
                             .foregroundStyle(.inkSoft)
@@ -76,11 +78,10 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink {
-                        DataManagementView()
-                    } label: {
+                    NavigationLink(value: SettingsPage.data) {
                         Label("Data Management", systemImage: "externaldrive.fill")
                     }
+                    .cardRow(isHighlighted: highlighted == .data)
                 } footer: {
                     Text(journalOn
                          ? "Create or restore a backup, export the journal as CSV, or archive old records. Timesheet PDFs are exported from Insights."
@@ -92,7 +93,20 @@ struct SettingsView: View {
             }
             .labelStyle(WarmIconLabelStyle())
             .paper()
+            .listStyle(.insetGrouped)
             .navigationTitle("Settings")
+        } page: { page in
+            switch page {
+            case .guide:         GuideView(onNew: onNew)
+            case .interface:     InterfaceSettingsView()
+            case .notifications: NotificationSettingsView()
+            case .journal:       FullDayJournalSettingsView()
+            case .data:          DataManagementView()
+            }
+        }
+        // Its page goes with it.
+        .onChange(of: journalOn) { _, isOn in
+            if !isOn && opened == .journal { opened = nil }
         }
     }
 }
@@ -104,6 +118,7 @@ private struct AboutSection: View {
     var body: some View {
         Section {
             LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
+                .cardRow()
             Link(destination: Self.privacyPolicy) {
                 LabeledContent {
                     Image(systemName: "arrow.up.right")
@@ -113,6 +128,7 @@ private struct AboutSection: View {
                 }
             }
             .accessibilityHint("Opens in your browser")
+            .cardRow()
         } header: {
             SectionTitle("About")
         }

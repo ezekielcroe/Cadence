@@ -50,34 +50,35 @@ private struct TodayContent: View {
         let runningIDs = Set(running.map(\.id))
         let unread = studies.filter { !runningIDs.contains($0.id) && $0.resultSeenAt == nil }
         let due = StudyStore.due(studies, now: now)
+        let isNew = running.isEmpty && unread.isEmpty
 
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                TodayHeader(now: now, marks: marks(from: running), isStudying: !running.isEmpty)
+        // On two pages, the day and what needs an answer are on the first,
+        // and the studies and their buttons are on the second.
+        Spread(spacing: 12) { hasTwoPages in
+            TodayHeader(now: now, marks: marks(from: running), isStudying: !running.isEmpty, hasOwnPage: hasTwoPages)
 
-                if !due.isEmpty {
-                    TodayCheckCard(checks: due, now: now) { checking = StudyCheckGroup(checks: due) }
-                }
-                ForEach(unread) { FinishedStudyCard(study: $0) }
-                ForEach(running) { study in
-                    StudyCard(study: study, now: now,
-                              hint: FirstStudyHint.current(for: study, among: studies, now: now), reply: $reply)
-                }
-
-                if running.isEmpty && unread.isEmpty {
-                    TodayEmptyCard(onNew: onNew)
-                } else if running.count < StudyStore.maximumRunning {
-                    Button("New study", systemImage: "plus") { onNew(StudyDraft()) }
-                        .buttonStyle(StudyButtonStyle())
-                }
-
-                if journalOn { DayLogCard(manager: manager) }
+            if !due.isEmpty {
+                TodayCheckCard(checks: due, now: now) { checking = StudyCheckGroup(checks: due) }
             }
-            .foregroundStyle(Color.ink)
-            .frame(maxWidth: 640)
-            .padding()
-            .frame(maxWidth: .infinity)
+            ForEach(unread) { FinishedStudyCard(study: $0) }
+            if isNew { TodayWelcomeCard(onNew: onNew) }
+            if journalOn && hasTwoPages { DayLogCard(manager: manager) }
+        } second: { hasTwoPages in
+            ForEach(running) { study in
+                StudyCard(study: study, now: now,
+                          hint: FirstStudyHint.current(for: study, among: studies, now: now), reply: $reply)
+            }
+
+            if isNew {
+                TodayExamples(onNew: onNew)
+            } else if running.count < StudyStore.maximumRunning {
+                Button("New study", systemImage: "plus") { onNew(StudyDraft()) }
+                    .buttonStyle(StudyButtonStyle())
+            }
+
+            if journalOn && !hasTwoPages { DayLogCard(manager: manager) }
         }
+        .foregroundStyle(Color.ink)
         .background { TodayBackdrop(now: now) }
         .animation(.quick, value: due.map(\.id))
         .sheet(item: $checking) { StudyCheckView(checks: $0.checks) }
@@ -158,25 +159,32 @@ private struct FinishedStudyCard: View {
     }
 }
 
-/// Before the first study: what Cadence is for, and three ways in.
-private struct TodayEmptyCard: View {
+/// Before the first study: what Cadence is for.
+private struct TodayWelcomeCard: View {
+    let onNew: (StudyDraft) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("What do you want to find out about your day?")
+                .font(.title2.weight(.semibold))
+            Text("Ask a question, log each time it happens, and see the pattern in a week or two.")
+                .foregroundStyle(.inkSoft)
+            Button("New study") { onNew(StudyDraft()) }
+                .buttonStyle(StudyButtonStyle(color: .action))
+                .padding(.top, 8)
+            NavigationLink("See an example result", value: ExampleRoute())
+                .buttonStyle(StudyButtonStyle())
+        }
+        .card()
+    }
+}
+
+/// Three ways into a first study.
+private struct TodayExamples: View {
     let onNew: (StudyDraft) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("What do you want to find out about your day?")
-                    .font(.title2.weight(.semibold))
-                Text("Ask a question, log each time it happens, and see the pattern in a week or two.")
-                    .foregroundStyle(.inkSoft)
-                Button("New study") { onNew(StudyDraft()) }
-                    .buttonStyle(StudyButtonStyle(color: .action))
-                    .padding(.top, 8)
-                NavigationLink("See an example result", value: ExampleRoute())
-                    .buttonStyle(StudyButtonStyle())
-            }
-            .card()
-
             Text("Or start from one of these")
                 .font(.subheadline)
                 .foregroundStyle(.inkSoft)

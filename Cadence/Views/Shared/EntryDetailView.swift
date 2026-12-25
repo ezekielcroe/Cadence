@@ -2,9 +2,9 @@
 //  EntryDetailView.swift
 //  Cadence
 //
-//  The page for one entry, pushed from Today, the Journal or search:
+//  The page for one entry, opened from Today, the Journal or search:
 //  what it was, when, its notes in full (tap to edit, swipe to delete),
-//  and the editing actions that used to be hidden behind long-presses.
+//  and what can be done with it.
 //
 
 import SwiftUI
@@ -23,9 +23,12 @@ struct EntryDetailView: View {
     @State private var noteToDelete: Remark?
 
     let blockID: UUID
+    /// The entry was deleted or merged, on this page or in the list beside it.
+    let onGone: () -> Void
 
-    init(blockID: UUID) {
+    init(blockID: UUID, onGone: @escaping () -> Void = {}) {
         self.blockID = blockID
+        self.onGone = onGone
         _blocks = Query(filter: #Predicate<TimeBlock> { $0.id == blockID })
         _notes = Query(filter: #Predicate<Remark> { $0.timeBlockID == blockID },
                        sort: \.timestamp)
@@ -42,6 +45,11 @@ struct EntryDetailView: View {
         }
         .navigationTitle(blocks.first?.activityName ?? "Entry")
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: blocks.isEmpty) { _, isGone in
+            guard isGone else { return }
+            dismiss()
+            onGone()
+        }
         .fullScreenCover(item: $editorTarget) { target in
             JournalEditorView(target: target)
         }
@@ -50,32 +58,10 @@ struct EntryDetailView: View {
                            conflictDetector: ConflictDetector(modelContext: modelContext),
                            onSave: { modelContext.saveOrLog() })
         }
-        .confirmationDialog("Delete this note?", isPresented: isConfirmingNoteDelete,
-                            titleVisibility: .visible, presenting: noteToDelete) { note in
-            Button("Delete Note", role: .destructive) {
-                RemarkStore.deleteNote(note, in: modelContext)
-            }
-        } message: { _ in
-            Text("The entry stays.")
-        }
-        .confirmationDialog("Delete this entry?", isPresented: $showingDeleteConfirm,
-                            titleVisibility: .visible) {
-            Button("Delete Entry", role: .destructive) {
-                if let block = blocks.first {
-                    BlockDeletion.delete(block, in: modelContext)
-                    dismiss()
-                }
-            }
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text(notes.isEmpty
-                 ? "The time becomes blank again."
-                 : "Its \(notes.count) note\(notes.count == 1 ? "" : "s") will be deleted too. The time becomes blank again.")
-        }
     }
 
-    private var isConfirmingNoteDelete: Binding<Bool> {
-        Binding(get: { noteToDelete != nil }, set: { if !$0 { noteToDelete = nil } })
+    private func isConfirmingDelete(of note: Remark) -> Binding<Bool> {
+        Binding(get: { noteToDelete?.id == note.id }, set: { if !$0 { noteToDelete = nil } })
     }
 
     // MARK: - Content
@@ -107,6 +93,14 @@ struct EntryDetailView: View {
                         }
                         .tint(.red)
                     }
+                    .confirmationDialog("Delete this note?", isPresented: isConfirmingDelete(of: note),
+                                        titleVisibility: .visible) {
+                        Button("Delete Note", role: .destructive) {
+                            RemarkStore.deleteNote(note, in: modelContext)
+                        }
+                    } message: {
+                        Text("The entry stays.")
+                    }
                 }
 
                 Button {
@@ -130,6 +124,17 @@ struct EntryDetailView: View {
                     } label: {
                         // A list would give the icon the app's blue.
                         Label("Delete Entry", systemImage: "trash").foregroundStyle(.red)
+                    }
+                    .confirmationDialog("Delete this entry?", isPresented: $showingDeleteConfirm,
+                                        titleVisibility: .visible) {
+                        Button("Delete Entry", role: .destructive) {
+                            BlockDeletion.delete(block, in: modelContext)
+                        }
+                        Button("Cancel", role: .cancel) { }
+                    } message: {
+                        Text(notes.isEmpty
+                             ? "The time becomes blank again."
+                             : "Its \(notes.count) note\(notes.count == 1 ? "" : "s") will be deleted too. The time becomes blank again.")
                     }
                 } else {
                     Label("This timer is still running. Stop it in the full-day journal to edit it.",

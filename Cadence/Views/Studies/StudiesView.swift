@@ -3,7 +3,7 @@
 //  Cadence
 //
 //  Every study, running and finished, and the switch for the full-day
-//  journal.
+//  journal. A study's page opens beside the list when there's room.
 //
 
 import SwiftUI
@@ -15,20 +15,30 @@ struct StudiesView: View {
 
     @Query(sort: \Study.createdAt) private var studies: [Study]
     @AppStorage(FullDayJournal.key) private var journalOn = true
+    @State private var opened: StudiesPage?
+
+    private enum StudiesPage: Hashable {
+        case study(UUID), example
+    }
 
     var body: some View {
-        NavigationStack {
-            let running = StudyStore.running(studies)
-            let runningIDs = Set(running.map(\.id))
-            let finished = studies.reversed().filter { !runningIDs.contains($0.id) }
-            let isFull = running.count >= StudyStore.maximumRunning
+        let running = StudyStore.running(studies)
+        let runningIDs = Set(running.map(\.id))
+        let finished = studies.reversed().filter { !runningIDs.contains($0.id) }
+        let isFull = running.count >= StudyStore.maximumRunning
+        let firstListed = running.first ?? finished.first
 
-            List {
+        ListAndPage(opened: $opened, standIn: firstListed.map { .study($0.id) } ?? .example) { highlighted in
+            List(selection: $opened) {
                 Section {
-                    ForEach(running) { StudyRow(study: $0, earlier: nil) }
+                    ForEach(running) { study in
+                        NavigationLink(value: StudiesPage.study(study.id)) { StudyRow(study: study, earlier: nil) }
+                            .cardRow(isHighlighted: highlighted == .study(study.id))
+                    }
                     Button("New study", systemImage: "plus") { onNew(StudyDraft()) }
                         .foregroundStyle(isFull ? Color.inkFaint : .accent)
                         .disabled(isFull)
+                        .cardRow()
                 } header: {
                     SectionTitle("Running")
                 } footer: {
@@ -38,9 +48,16 @@ struct StudiesView: View {
                 }
 
                 Section {
-                    ForEach(finished) { StudyRow(study: $0, earlier: StudyStore.earlier(than: $0, in: studies)) }
+                    ForEach(finished) { study in
+                        NavigationLink(value: StudiesPage.study(study.id)) {
+                            StudyRow(study: study, earlier: StudyStore.earlier(than: study, in: studies))
+                        }
+                        .cardRow(isHighlighted: highlighted == .study(study.id))
+                    }
                     if finished.isEmpty {
-                        NavigationLink("See an example result", value: ExampleRoute())
+                        NavigationLink("See an example result", value: StudiesPage.example)
+                            .foregroundStyle(Color.ink)
+                            .cardRow(isHighlighted: highlighted == .example)
                     }
                 } header: {
                     SectionTitle("Finished")
@@ -49,6 +66,7 @@ struct StudiesView: View {
                 Section {
                     Toggle("Full-day journal", isOn: $journalOn)
                         .disabled(journalOn && manager.isTimerRunning)
+                        .cardRow()
                 } header: {
                     SectionTitle("Always on")
                 } footer: {
@@ -59,8 +77,19 @@ struct StudiesView: View {
                 }
             }
             .paper()
+            .listStyle(.insetGrouped)
             .navigationTitle("Studies")
+        } page: { page in
+            Group {
+                switch page {
+                case .study(let id): StudyView(route: StudyRoute(studyID: id), onNew: onNew)
+                case .example:       ExampleResultView(onNew: onNew)
+                }
+            }
             .studyDestinations(onNew: onNew)
+        }
+        .onChange(of: studies.map(\.id)) { _, ids in
+            if case .study(let id) = opened, !ids.contains(id) { opened = nil }
         }
     }
 }
@@ -71,16 +100,14 @@ private struct StudyRow: View {
 
     var body: some View {
         let progress = StudyProgress(study)
-        NavigationLink(value: StudyRoute(studyID: study.id)) {
-            HStack(spacing: 12) {
-                StudyEmblem(symbol: study.symbol, colorIndex: study.colorIndex)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(study.name)
-                        .foregroundStyle(Color.ink)
-                    Text(progress.isFinished ? progress.finding(comparedWith: earlier.map { StudyProgress($0) }) : progress.placeText)
-                        .font(.subheadline)
-                        .foregroundStyle(.inkSoft)
-                }
+        HStack(spacing: 12) {
+            StudyEmblem(symbol: study.symbol, colorIndex: study.colorIndex)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(study.name)
+                    .foregroundStyle(Color.ink)
+                Text(progress.isFinished ? progress.finding(comparedWith: earlier.map { StudyProgress($0) }) : progress.placeText)
+                    .font(.subheadline)
+                    .foregroundStyle(.inkSoft)
             }
         }
     }

@@ -2,8 +2,9 @@
 //  StudyReport.swift
 //  Cadence
 //
-//  What a study has found: the question, the finding, the chart, and the
-//  facts under it. A study's own page shows it, and so does the example.
+//  What a study has found: the question, the finding and the chart, then
+//  the facts that go with it. A study's own page shows both, and so does
+//  the example.
 //
 
 import SwiftUI
@@ -14,8 +15,6 @@ struct StudyReport: View {
     let progress: StudyProgress
     let symbol: String
     let colorIndex: Int
-    let facts: [StudyFact]
-    var entriesRoute: StudyEntriesRoute?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -23,7 +22,6 @@ struct StudyReport: View {
             if progress.entryCount > 0 {
                 StudyChart(progress: progress, colorIndex: colorIndex)
             }
-            StudyFactList(facts: facts, entriesRoute: entriesRoute)
         }
         .foregroundStyle(Color.ink)
     }
@@ -50,9 +48,9 @@ private struct StudyHeadline: View {
     }
 }
 
-private struct StudyFactList: View {
+struct StudyFactList: View {
     let facts: [StudyFact]
-    let entriesRoute: StudyEntriesRoute?
+    var entriesRoute: StudyEntriesRoute?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -78,6 +76,7 @@ private struct StudyFactList: View {
                 .buttonStyle(.plain)
             }
         }
+        .foregroundStyle(Color.ink)
         .padding(.horizontal, 16)
         .card(padding: 0)
     }

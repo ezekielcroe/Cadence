@@ -25,29 +25,27 @@ struct ReportsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    Picker("Period", selection: $selectedPeriod) {
-                        ForEach(ReportGenerator.ReportPeriod.allCases, id: \.self) { period in
-                            Text(period.displayName).tag(period)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal)
-
-                    if let report = report {
-                        reportContent(report)
-                    } else {
-                        ContentUnavailableView(
-                            "No Data",
-                            systemImage: "chart.bar.xaxis",
-                            description: Text("Log a few activities in the full-day journal to see insights here.")
-                        )
+            Spread { _ in
+                Picker("Period", selection: $selectedPeriod) {
+                    ForEach(ReportGenerator.ReportPeriod.allCases, id: \.self) { period in
+                        Text(period.displayName).tag(period)
                     }
                 }
-                .foregroundStyle(Color.ink)
-                .padding(.vertical)
+                .pickerStyle(.segmented)
+
+                if let report { overview(report) }
+            } second: { _ in
+                if let report {
+                    details(report)
+                } else {
+                    ContentUnavailableView(
+                        "No Data",
+                        systemImage: "chart.bar.xaxis",
+                        description: Text("Log a few activities in the full-day journal to see insights here.")
+                    )
+                }
             }
+            .foregroundStyle(Color.ink)
             .paper()
             .navigationTitle("Insights")
             .toolbar {
@@ -61,9 +59,8 @@ struct ReportsView: View {
                             Label("Export Timesheet PDF…", systemImage: "doc.text")
                         }
                     } label: {
-                        Image(systemName: "square.and.arrow.up")
+                        Label("Share or export", systemImage: "square.and.arrow.up")
                     }
-                    .accessibilityLabel("Share or export")
                 }
             }
             .sheet(isPresented: $showingTimesheet) {
@@ -81,8 +78,9 @@ struct ReportsView: View {
 
     // MARK: - Report Content
 
+    /// The totals, and how they compare.
     @ViewBuilder
-    private func reportContent(_ report: ReportGenerator.Report) -> some View {
+    private func overview(_ report: ReportGenerator.Report) -> some View {
         // Summary cards
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
@@ -109,30 +107,29 @@ struct ReportsView: View {
                 )
             }
         }
-        .padding(.horizontal)
 
         // Fragmentation card (a judgement: accountability only)
         if accountable {
             FragmentationCard(fragmentation: report.fragmentation)
-                .padding(.horizontal)
         }
 
         // Comparison card
         if let comparison = report.comparisonToPrevious {
             ComparisonCard(comparison: comparison, judging: accountable)
-                .padding(.horizontal)
         }
+    }
 
+    /// Where the time went, and what was written about it.
+    @ViewBuilder
+    private func details(_ report: ReportGenerator.Report) -> some View {
         // Activity breakdown
         if !report.activityBreakdown.isEmpty {
             ActivityBreakdownCard(report: report)
-                .padding(.horizontal)
         }
 
         // Tag Breakdown
         if !report.tagBreakdown.isEmpty {
             TagBreakdownCard(tags: report.tagBreakdown)
-                .padding(.horizontal)
         }
 
         // Remarks, filterable by activity and tag
@@ -143,7 +140,6 @@ struct ReportsView: View {
                 blocks: blocksForPeriod(report.period),
                 names: ActivityNames(activities: activities, blocks: allTimeBlocks)
             )
-            .padding(.horizontal)
         }
     }
 

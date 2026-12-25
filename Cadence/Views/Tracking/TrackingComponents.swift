@@ -26,6 +26,7 @@ struct RetrospectiveCard: View {
     let onAddNote: (LoggedBlockSnapshot) -> Void
     let onChange: (LoggedBlockSnapshot) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var isConfirmingBlank = false
 
     private var anchorLabel: String {
         let cal = Calendar.current
@@ -78,10 +79,20 @@ struct RetrospectiveCard: View {
                 .padding(.top, 4)
             }
 
-            Button(action: onLeaveBlank) {
+            Button { isConfirmingBlank = true } label: {
                 Label("Leave Blank", systemImage: "circle.dashed")
             }
             .buttonStyle(StudyButtonStyle())
+            .confirmationDialog(
+                "Leave \(unlabeledDuration.formattedDuration) blank?",
+                isPresented: $isConfirmingBlank,
+                titleVisibility: .visible
+            ) {
+                Button("Leave Blank", action: onLeaveBlank)
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("It stays in your journal as blank time, and you can fill it in later. The counter starts again from now.")
+            }
             .padding(.top, 4)
         }
         .card()

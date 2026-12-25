@@ -19,6 +19,9 @@
 //  It opens scrolled to the "now" card, and returns there after each tap.
 //  Tap an entry to open it; hold for Add note / Edit / Delete.
 //
+//  With room for two pages, the diary is on one and the "now" card and
+//  grid are on the other, so both can be seen while logging.
+//
 
 import SwiftUI
 import SwiftData
@@ -29,6 +32,7 @@ struct DayLogView: View {
     @Binding var path: NavigationPath
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.hasRoomForTwo) private var hasRoomForTwo
 
     @Query private var activitySets: [ActivitySet]
     @Query private var dayNotes: [DayNote]
@@ -41,7 +45,6 @@ struct DayLogView: View {
     @State private var relabelTarget: RelabelTarget?
     @State private var editingBlock: TimeBlock?
     @State private var fillGap: ComputedGap?
-    @State private var showingLeaveBlankConfirm = false
     @State private var lastDeleted: DeletedBlock?
 
     private static let nowAnchor = "now"
@@ -119,37 +122,14 @@ struct DayLogView: View {
     // MARK: - Body
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    intentionSection
-                        .padding(.horizontal)
-
-                    TodayPageSection(day: day, accountable: accountable, actions: pageActions)
-
-                    nowSection
-                        .id(Self.nowAnchor)
-
-                    BookendRow(kind: .reflection, text: todayNote?.reflection,
-                               placeholder: "How did today go? Write a reflection…") {
-                        editorTarget = .reflection(day: day)
-                    }
-                    .dayRows()
-                    .padding(.horizontal)
-                }
-                .padding(.vertical)
-            }
-            .paper()
-            .onAppear {
-                manager.refreshLastCompleted()   // picks up edits made in the Journal
-                manager.updateIdleTimerState()
-                proxy.scrollTo(Self.nowAnchor, anchor: .top)
-            }
-            .onChange(of: manager.lastReceipt?.id) { _, _ in
-                withAnimation(.quick) { proxy.scrollTo(Self.nowAnchor, anchor: .top) }
-            }
-            .safeAreaInset(edge: .bottom) { bottomCard }
-            .animation(.quick, value: bannerID)
+        Group {
+            if hasRoomForTwo { twoPages } else { onePage }
+        }
+        .paper()
+        .animation(.quick, value: bannerID)
+        .onAppear {
+            manager.refreshLastCompleted()   // picks up edits made in the Journal
+            manager.updateIdleTimerState()
         }
         .navigationTitle("Full-Day Journal")
         .navigationBarTitleDisplayMode(.inline)
@@ -190,30 +170,77 @@ struct DayLogView: View {
             LabelConfirmSheet(pending: pending, manager: manager)
                 .presentationDetents([.medium])
         }
-        .confirmationDialog(
-            "Leave \(manager.unlabeledDuration.formattedDuration) blank?",
-            isPresented: $showingLeaveBlankConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Leave Blank") { manager.discardUnlabeledTime() }
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("It stays in your journal as blank time, and you can fill it in later. The counter starts again from now.")
+    }
+
+    // MARK: - Pages
+
+    private var onePage: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    intentionSection
+                    todaySection
+                    nowSection
+                        .id(Self.nowAnchor)
+                    reflectionSection
+                }
+                .padding(.vertical)
+            }
+            .onAppear { proxy.scrollTo(Self.nowAnchor, anchor: .top) }
+            .onChange(of: manager.lastReceipt?.id) { _, _ in
+                withAnimation(.quick) { proxy.scrollTo(Self.nowAnchor, anchor: .top) }
+            }
+            .safeAreaInset(edge: .bottom) { bottomCard }
+        }
+    }
+
+    private var twoPages: some View {
+        Halves {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    intentionSection
+                    todaySection
+                    reflectionSection
+                }
+                .padding(.vertical)
+            }
+            .startsAtEnd()
+        } second: {
+            ScrollView {
+                nowSection
+                    .padding(.vertical)
+            }
+            .safeAreaInset(edge: .bottom) { bottomCard }
         }
     }
 
     // MARK: - Sections
 
+    private var todaySection: some View {
+        TodayPageSection(day: day, accountable: accountable, actions: pageActions)
+    }
+
+    private var reflectionSection: some View {
+        BookendRow(kind: .reflection, text: todayNote?.reflection,
+                   placeholder: "How did today go? Write a reflection…") {
+            editorTarget = .reflection(day: day)
+        }
+        .dayRows()
+        .padding(.horizontal)
+    }
+
     @ViewBuilder
     private var intentionSection: some View {
         if showsIntentionBanner {
             IntentionBanner { editorTarget = .intention(day: day) }
+                .padding(.horizontal)
         } else {
             BookendRow(kind: .intention, text: todayNote?.intention,
                        placeholder: "Set an intention for today…") {
                 editorTarget = .intention(day: day)
             }
             .dayRows()
+            .padding(.horizontal)
         }
     }
 
@@ -245,7 +272,7 @@ struct DayLogView: View {
                     unlabeledDuration: manager.unlabeledDuration,
                     sinceActivityName: sinceActivityName,
                     lastLogged: visibleReceipt == nil ? manager.lastCompleted : nil,
-                    onLeaveBlank: { showingLeaveBlankConfirm = true },
+                    onLeaveBlank: { manager.discardUnlabeledTime() },
                     onAddNote: { snapshot in openNote(forBlockID: snapshot.blockID) },
                     onChange: { snapshot in
                         relabelTarget = RelabelTarget(id: snapshot.blockID, activityID: snapshot.activityID)
@@ -368,6 +395,18 @@ private extension View {
             .padding(.trailing, 16)
             .card(padding: 0)
     }
+
+    /// Opens at the latest entry, and keeps up as more are added.
+    @ViewBuilder
+    func startsAtEnd() -> some View {
+        if #available(iOS 18, *) {
+            self
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
+                .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        } else {
+            self.defaultScrollAnchor(.bottom)
+        }
+    }
 }
 
 // MARK: - Today's entries
@@ -416,7 +455,7 @@ private struct TodayPageSection: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 if page.isEmpty {
-                    Text("Nothing logged yet today. When you finish something, tap it below.")
+                    Text("Nothing logged yet today. When you finish something, tap its button.")
                         .font(.subheadline)
                         .foregroundStyle(.inkSoft)
                         .padding(.leading, 16)

@@ -36,11 +36,18 @@ struct LoggedBlockLabel: View {
                     .font(prominent ? Font.subheadline.weight(.semibold) : Font.subheadline)
                     .foregroundStyle(Color.ink)
                     .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                Text("\(timeRange) · \(snapshot.duration.briefDuration)")
-                    .font(.caption)
-                    .foregroundStyle(.inkSoft)
-                    .monospacedDigit()
-                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                // The duration comes last, so it's what would be cut off.
+                ViewThatFits(in: .horizontal) {
+                    Text("\(timeRange) · \(snapshot.duration.briefDuration)")
+                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(timeRange)
+                        Text(snapshot.duration.briefDuration)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.inkSoft)
+                .monospacedDigit()
             }
         }
     }
@@ -74,32 +81,35 @@ struct LogReceiptBanner: View {
 
             LoggedBlockLabel(snapshot: receipt.block, prominent: true)
 
-            HStack(spacing: 8) {
-                Button(action: onUndo) {
-                    Label("Undo", systemImage: "arrow.uturn.backward")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-
-                Button(action: onChange) {
-                    Label("Change", systemImage: "arrow.left.arrow.right")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-
-                Button(action: onAddNote) {
-                    Label("Note", systemImage: "square.and.pencil")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.action)
+            // Half a screen, or large text, has less room for the words.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { actions }.labelStyle(.titleAndIcon)
+                HStack(spacing: 8) { actions }.labelStyle(.titleOnly)
+                VStack(spacing: 8) { actions }.labelStyle(.titleAndIcon)
             }
             .font(.subheadline.weight(.medium))
-            .labelStyle(.titleAndIcon)
 
             UndoCountdownBar(deadline: receipt.undoDeadline, window: LogReceipt.undoWindow)
         }
         .card()
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button(action: onUndo) { label("Undo", "arrow.uturn.backward") }
+            .buttonStyle(.bordered)
+        Button(action: onChange) { label("Change", "arrow.left.arrow.right") }
+            .buttonStyle(.bordered)
+        Button(action: onAddNote) { label("Note", "square.and.pencil") }
+            .buttonStyle(.borderedProminent)
+            .tint(.action)
+    }
+
+    /// As wide as its share of the row, and never on two lines.
+    private func label(_ title: LocalizedStringKey, _ symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .fixedSize()
+            .frame(maxWidth: .infinity)
     }
 }
 
