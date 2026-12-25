@@ -59,7 +59,10 @@ private struct TodayContent: View {
                     TodayCheckCard(checks: due, now: now) { checking = StudyCheckGroup(checks: due) }
                 }
                 ForEach(unread) { FinishedStudyCard(study: $0) }
-                ForEach(running) { StudyCard(study: $0, now: now, reply: $reply) }
+                ForEach(running) { study in
+                    StudyCard(study: study, now: now,
+                              hint: FirstStudyHint.current(for: study, among: studies, now: now), reply: $reply)
+                }
 
                 if running.isEmpty && unread.isEmpty {
                     TodayEmptyCard(onNew: onNew)

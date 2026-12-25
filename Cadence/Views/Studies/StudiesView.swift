@@ -90,7 +90,7 @@ extension View {
     /// Where a study's links lead, on any tab that shows studies.
     func studyDestinations(onNew: @escaping (StudyDraft) -> Void) -> some View {
         self
-            .navigationDestination(for: StudyRoute.self) { StudyView(studyID: $0.studyID, onNew: onNew) }
+            .navigationDestination(for: StudyRoute.self) { StudyView(route: $0, onNew: onNew) }
             .navigationDestination(for: StudyEntriesRoute.self) { StudyEntriesView(studyID: $0.studyID) }
             .navigationDestination(for: ExampleRoute.self) { _ in ExampleResultView(onNew: onNew) }
     }

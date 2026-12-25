@@ -10,18 +10,21 @@ import SwiftUI
 import SwiftData
 
 struct StudyView: View {
-    let studyID: UUID
+    let route: StudyRoute
     let onNew: (StudyDraft) -> Void
 
     @Query(sort: \Study.createdAt) private var studies: [Study]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @State private var hasOpenedPrompts = false
     @State private var isEditing = false
     @State private var isConfirmingStop = false
     @State private var isConfirmingDelete = false
 
+    private static let promptsID = "prompts"
+
     var body: some View {
-        if let study = studies.first(where: { $0.id == studyID }) {
+        if let study = studies.first(where: { $0.id == route.studyID }) {
             page(for: study)
         } else {
             ContentUnavailableView("This study was deleted", systemImage: "questionmark.circle")
@@ -33,25 +36,32 @@ struct StudyView: View {
         let earlier = StudyStore.earlier(than: study, in: studies)
             .map { (name: $0.name, progress: StudyProgress($0)) }
 
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                StudyReport(question: study.question, finding: progress.finding(comparedWith: earlier?.progress),
-                            progress: progress, symbol: study.symbol, colorIndex: study.colorIndex,
-                            facts: progress.facts(cue: study.cue, guess: study.guess,
-                                                  buttonLabel: study.buttonLabel, earlier: earlier),
-                            entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
-                if !progress.isFinished { StudyPromptsPanel(study: study) }
-                if progress.isFinished {
-                    StudyNextSteps(
-                        canStart: StudyStore.running(studies).count < StudyStore.maximumRunning,
-                        onChange: { onNew(.changing(study)) },
-                        onRepeat: { onNew(.repeating(study)) }
-                    )
+        return ScrollViewReader { scroller in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    StudyReport(question: study.question, finding: progress.finding(comparedWith: earlier?.progress),
+                                progress: progress, symbol: study.symbol, colorIndex: study.colorIndex,
+                                facts: progress.facts(cue: study.cue, guess: study.guess,
+                                                      buttonLabel: study.buttonLabel, earlier: earlier),
+                                entriesRoute: progress.entryCount > 0 ? StudyEntriesRoute(studyID: study.id) : nil)
+                    if !progress.isFinished { StudyPromptsPanel(study: study).id(Self.promptsID) }
+                    if progress.isFinished {
+                        StudyNextSteps(
+                            canStart: StudyStore.running(studies).count < StudyStore.maximumRunning,
+                            onChange: { onNew(.changing(study)) },
+                            onRepeat: { onNew(.repeating(study)) }
+                        )
+                    }
                 }
+                .frame(maxWidth: 640)
+                .padding()
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 640)
-            .padding()
-            .frame(maxWidth: .infinity)
+            .onAppear {
+                guard route.opensPrompts, !hasOpenedPrompts else { return }
+                hasOpenedPrompts = true
+                scroller.scrollTo(Self.promptsID, anchor: .top)
+            }
         }
         .paper()
         .navigationTitle(progress.isFinished ? dateRange(progress) : progress.placeText)

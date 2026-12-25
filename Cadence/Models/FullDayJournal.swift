@@ -13,10 +13,13 @@ enum FullDayJournal {
     static let key = "fullDayJournal.enabled"
 
     /// Run once at launch. Anyone who already has entries keeps the journal;
-    /// a new install starts with studies only.
+    /// a new install starts with studies only. Finding entries before this
+    /// was ever set means an update from before studies, so the page about
+    /// what's changed is due as well.
     static func migrateDefaultIfNeeded(hasEntries: Bool, in defaults: UserDefaults = .standard) {
         guard defaults.object(forKey: key) == nil else { return }
         defaults.set(hasEntries, forKey: key)
+        defaults.set(hasEntries, forKey: WhatsChanged.key)
     }
 
     /// After a restore, so entries that came back can be seen.

@@ -29,6 +29,7 @@ struct StudyReply: Equatable {
 struct StudyCard: View {
     let study: Study
     let now: Date
+    let hint: FirstStudyHint?
     @Binding var reply: StudyReply?
     @Environment(\.modelContext) private var modelContext
 
@@ -50,14 +51,24 @@ struct StudyCard: View {
 
             if let reply, reply.studyID == study.id {
                 StudyReplyRow(reply: reply, colorIndex: study.colorIndex, onUndo: undo)
-            } else {
-                Text(study.timerStartedAt.map { "Started at \($0.formatted(date: .omitted, time: .shortened))" }
-                     ?? progress.statusLine)
-                    .font(.subheadline)
-                    .foregroundStyle(.inkSoft)
+            }
+            if let start = study.timerStartedAt {
+                quietLine("Started at \(start.formatted(date: .omitted, time: .shortened))")
+            } else if hint == .prompts {
+                StudyPromptsHint(studyID: study.id)
+            } else if let hint {
+                quietLine(hint.text)
+            } else if reply?.studyID != study.id {
+                quietLine(progress.statusLine)
             }
         }
         .card()
+    }
+
+    private func quietLine(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(.inkSoft)
     }
 
     private func log() {
@@ -83,6 +94,26 @@ struct StudyCard: View {
             StudyStore.remove(entry, in: modelContext)
             reply = nil
         }
+    }
+}
+
+/// "Forgetting to log? Add a prompt." The whole line leads to the prompts.
+private struct StudyPromptsHint: View {
+    let studyID: UUID
+
+    var body: some View {
+        NavigationLink(value: StudyRoute(studyID: studyID, opensPrompts: true)) {
+            Text("\(FirstStudyHint.prompts.text) \(Text("Add a prompt.").fontWeight(.semibold).foregroundStyle(Color.accent))")
+                .font(.subheadline)
+                .foregroundStyle(.inkSoft)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Easier to hit than one line of text, without moving it.
+                .padding(.vertical, 12)
+                .contentShape(.rect)
+                .padding(.vertical, -12)
+        }
+        .buttonStyle(.plain)
     }
 }
 

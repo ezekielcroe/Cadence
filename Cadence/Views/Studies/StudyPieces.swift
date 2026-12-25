@@ -10,6 +10,8 @@ import SwiftUI
 
 struct StudyRoute: Hashable {
     let studyID: UUID
+    /// Opens the page at its prompts.
+    var opensPrompts = false
 }
 
 /// A study's picture on a tile of its colour.

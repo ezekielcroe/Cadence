@@ -7,6 +7,8 @@ struct ContentView: View {
     @State private var selectedTab = AppTab.today
     @State private var todayPath = NavigationPath()
     @State private var newStudy: StudyDraft?
+    @State private var startsStudyNext = false
+    @AppStorage(WhatsChanged.key) private var showsWhatsChanged = false
     @AppStorage(FullDayJournal.key) private var journalOn = true
 
     private enum AppTab {
@@ -56,6 +58,13 @@ struct ContentView: View {
             .onChange(of: journalOn) { _, isOn in
                 JournalNotificationManager.shared.rescheduleAll()
                 if !isOn { manager.cancelInactivityReminder() }
+            }
+            .sheet(isPresented: $showsWhatsChanged, onDismiss: {
+                // One sheet has to be gone before the next can open.
+                if startsStudyNext { newStudy = StudyDraft() }
+                startsStudyNext = false
+            }) {
+                WhatsChangedView { startsStudyNext = true }
             }
             .sheet(item: $newStudy) { draft in
                 NewStudyView(draft: draft) {

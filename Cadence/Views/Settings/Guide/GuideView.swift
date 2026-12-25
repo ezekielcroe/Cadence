@@ -69,7 +69,7 @@ private struct GuidePage: View {
         List {
             if topic == .logging { GuideStripSection() }
             Section {
-                ForEach(points.indices, id: \.self) { GuidePointRow(point: points[$0]) }
+                ForEach(points.indices, id: \.self) { GuidePointText(point: points[$0]).padding(.vertical, 4) }
             }
             if topic == .results {
                 Section {
@@ -83,7 +83,7 @@ private struct GuidePage: View {
     }
 }
 
-private struct GuidePointRow: View {
+struct GuidePointText: View {
     let point: GuidePoint
 
     var body: some View {
@@ -91,7 +91,6 @@ private struct GuidePointRow: View {
             Text(point.title).font(.headline)
             Text(point.text).foregroundStyle(.inkSoft)
         }
-        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
     }
 }
